@@ -1,0 +1,78 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 本机启动/运维脚本（由使用者自建，内含本机绝对路径、内网地址等，不入库）
+*.cmd
+*.bat
+*.ps1
+
+# Environment
+.env
+.env.local
+/.qoder/
+/.workbuddy/
+/data/sessions/
+/data/wechat/
+/data/workspaces/
+/data/users/
+/data/proactive/
+/data/llm_usage/
+/data/qq/
+# 用户技能：运行时创建/导入（Web UI），属用户数据；随仓库分发的技能在 /skills/，照常入库
+/data/skills/
+# 知识库入库文档（用户数据）
+/data/knowledge/
+/data/queue.jsonl
+/data/schedules.json
+# 用户人设：运行时创建（Web UI）属用户数据，只保留随仓库分发的默认人设
+/data/personas/*
+!/data/personas/persona-default.md
+# 用户插件：保留目录说明，忽略用户放入的插件代码
+/data/plugins/*
+!/data/plugins/README.md
+/openspec/
+
+# Config (contains API keys and secrets) 只提交 example 模板，正式配置不入库
+/config/global_config.yaml
+/global_config.yaml
+/config/.secret_key
+
+# 自动更新
+/data/update_state.json
+/data/.update.lock
+/data/update_backup/
+
+# 数据格式版本标记（随数据目录走，不入库）
+/data/.data_version
+
+# 元数据库：workspace / session / task 的权威源（含 WAL 的 -wal / -shm 边车文件）
+# 属用户本机数据，不入库
+/data/crescent.db*
+
+/canvases/
+/.zcode/

@@ -1,0 +1,114 @@
+{# channels.html — 渠道页：IM 渠道接入管理 #}
+{% extends "base.html" %}
+{% block title %}渠道 - Crescent Grimoire{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div>
+            <div><p class="eyebrow">Channels</p>
+            <h1 class="page-title">渠道管理</h1></div>
+        </div>
+        <div class="page-header-right">
+            <p class="page-subtitle">管理 IM 渠道接入适配器（ChannelListener）— 让 AI 伴侣出现在更多平台</p>
+            <div style="display:flex;gap:8px">
+                <button id="channels-refresh" class="btn btn-secondary btn-sm" type="button" title="重新查询最新数据">
+                    <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-refresh"/></svg></span>
+                    刷新
+                </button>
+                <button id="btn-install-channel" class="btn btn-primary btn-sm">
+                    <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-add"/></svg></span>
+                    安装新渠道
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {# 渠道概览 #}
+    <div class="stats-row">
+        <div class="stat-card accent">
+            <div id="stat-total-channels" class="stat-value">0</div>
+            <div class="stat-label">已安装</div>
+        </div>
+        <div class="stat-card success">
+            <div id="stat-active-channels" class="stat-value">0</div>
+            <div class="stat-label">已启用</div>
+        </div>
+        <div class="stat-card danger">
+            <div id="stat-error-channels" class="stat-value">0</div>
+            <div class="stat-label">异常</div>
+        </div>
+    </div>
+
+    {# 渠道列表 #}
+    <div id="channels-list" class="card-grid">
+        <div class="empty-page">
+            <div class="icon-svg">
+                <svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-channels"/></svg>
+            </div>
+            <p>暂无已安装渠道</p>
+            <p style="font-size:12px;color:var(--text-muted)">通过 pip 安装渠道插件后，在此处配置启用</p>
+        </div>
+    </div>
+
+    {# 渠道配置详情区 #}
+    <div id="channel-config-area" class="card hidden" style="margin-top:24px">
+        <div class="card-header">
+            <span class="card-title" id="channel-config-title">渠道配置</span>
+            <div style="display:flex;gap:8px;align-items:center">
+                <span id="channel-config-status" class="status-badge status-stopped">未启用</span>
+                <button class="btn-icon" aria-label="收起配置" onclick="document.getElementById('channel-config-area').classList.add('hidden')" title="收起">
+                    <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">启用/禁用</label>
+                <label class="toggle">
+                    <input id="channel-enabled-toggle" type="checkbox">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div id="channel-config-fields" class="form-group">
+                {# 动态渲染的配置字段 #}
+            </div>
+            <div id="channel-config-actions" style="margin-top:16px">
+                {# 插件自定义操作按钮（由 ui:actions 驱动） #}
+            </div>
+            <div style="margin-top:16px">
+                <button id="btn-save-channel-config" class="btn btn-primary">保存配置</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{# 安装新渠道模态框 #}
+<div id="install-channel-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h2>安装新渠道</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('install-channel-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+            </button>
+        </div>
+        <p class="tab-description">
+            渠道通过 pip 安装，以下列出已发现但未启用的渠道适配器：
+        </p>
+        <div style="padding:10px 14px;background:var(--bg-secondary);border-radius:var(--radius-sm);margin:0 16px 12px;font-size:12px;color:var(--text-secondary)">
+            💡 提示：使用 <code style="background:var(--bg-input);padding:2px 6px;border-radius:4px">pip install crescent-channel-xxx</code> 安装新渠道适配器，安装后刷新即可在此处看到
+        </div>
+        <div id="available-channels-list" class="card-list">
+            <div class="empty-page"><p>未检测到可安装的渠道</p></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('install-channel-modal').classList.add('hidden')">关闭</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/channels.js?v=6"></script>
+{% endblock %}

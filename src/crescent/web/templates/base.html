@@ -1,0 +1,141 @@
+{# base.html — 所有页面的基础模板 #}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0a">
+    <title>{% block title %}Crescent Grimoire{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="/static/icons/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=40">
+    <script>
+        // 在渲染前应用主题，优先 localStorage > 服务端配置 > 默认 light
+        (function(){
+            var server = '{{ theme }}';
+            var local = localStorage.getItem('crescent-theme');
+            var theme = local || server || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+            if (local !== theme) localStorage.setItem('crescent-theme', theme);
+        })();
+    </script>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <!-- SVG Sprites (hidden, organized by category) -->
+    <div style="display:none" aria-hidden="true">
+        <object data="/static/icons/nav-icons.svg?v=2" type="image/svg+xml"></object>
+        <object data="/static/icons/ui-icons.svg?v=1" type="image/svg+xml"></object>
+        <object data="/static/icons/biz-icons.svg?v=1" type="image/svg+xml"></object>
+    </div>
+
+    <nav class="navbar" role="navigation" aria-label="主导航">
+        <span class="brand">
+            <img src="/static/images/logo.svg" alt="Crescent Grimoire" class="brand-logo" width="28" height="28">
+            <span class="brand-text">Crescent</span>
+        </span>
+        <div class="nav-links">
+            <a href="/" class="nav-link nav-link-has-icon {% if active_page == 'chat' %}active{% endif %}" aria-current="{% if active_page == 'chat' %}page{% endif %}">
+                <span class="nav-icon-wrap" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-chat"/></svg></span>
+                对话
+            </a>
+            <a href="/personas" class="nav-link nav-link-has-icon {% if active_page == 'personas' %}active{% endif %}" aria-current="{% if active_page == 'personas' %}page{% endif %}">
+                <span class="nav-icon-wrap" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-personas"/></svg></span>
+                人设
+            </a>
+            <a href="/workspaces" class="nav-link nav-link-has-icon {% if active_page == 'workspaces' %}active{% endif %}" aria-current="{% if active_page == 'workspaces' %}page{% endif %}">
+                <span class="nav-icon-wrap" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-workspaces"/></svg></span>
+                工作区
+            </a>
+            <a href="/capabilities" class="nav-link nav-link-has-icon {% if active_page == 'capabilities' %}active{% endif %}" aria-current="{% if active_page == 'capabilities' %}page{% endif %}">
+                <span class="nav-icon-wrap" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-capabilities"/></svg></span>
+                能力
+            </a>
+            <a href="/schedules" class="nav-link nav-link-has-icon {% if active_page == 'schedules' %}active{% endif %}" aria-current="{% if active_page == 'schedules' %}page{% endif %}">
+                <span class="nav-icon-wrap" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-schedules"/></svg></span>
+                日程
+            </a>
+            <a href="/memory" class="nav-link nav-link-has-icon {% if active_page == 'memory' %}active{% endif %}" aria-current="{% if active_page == 'memory' %}page{% endif %}">
+                <span class="nav-icon-wrap" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-memory"/></svg></span>
+                记忆
+            </a>
+            <a href="/knowledge" class="nav-link nav-link-has-icon {% if active_page == 'knowledge' %}active{% endif %}" aria-current="{% if active_page == 'knowledge' %}page{% endif %}">
+                <span class="nav-icon-wrap" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-knowledge"/></svg></span>
+                知识库
+            </a>
+            <span class="nav-divider" aria-hidden="true"></span>
+            <a href="/channels" class="nav-link nav-link-has-icon {% if active_page == 'channels' %}active{% endif %}" aria-current="{% if active_page == 'channels' %}page{% endif %}">
+                <span class="nav-icon-wrap" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-channels"/></svg></span>
+                渠道
+            </a>
+            <a href="/plugins" class="nav-link nav-link-has-icon {% if active_page == 'plugins' %}active{% endif %}" aria-current="{% if active_page == 'plugins' %}page{% endif %}">
+                <span class="nav-icon-wrap" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-plugins"/></svg></span>
+                插件
+            </a>
+            <a href="/system" class="nav-link nav-link-has-icon {% if active_page == 'system' %}active{% endif %}" aria-current="{% if active_page == 'system' %}page{% endif %}">
+                <span class="nav-icon-wrap" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-system"/></svg></span>
+                系统
+            </a>
+            <a href="/settings" class="nav-link nav-link-has-icon {% if active_page == 'settings' %}active{% endif %}" aria-current="{% if active_page == 'settings' %}page{% endif %}">
+                <span class="nav-icon-wrap" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-settings"/></svg></span>
+                设置
+            </a>
+        </div>
+        <div class="nav-right">
+            <button id="theme-toggle" class="theme-toggle" title="切换主题" aria-label="切换深色/浅色主题">
+                <span class="icon icon-sm" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-moon"/></svg>
+                </span>
+            </button>
+            <span id="health-indicator" class="health-dot health-unknown" title="系统状态：未知" role="status" aria-label="系统状态未知"></span>
+            <button id="logout-btn" class="logout-btn" title="登出" aria-label="登出" style="background:none;border:1px solid var(--border);border-radius:var(--radius);padding:6px 12px;cursor:pointer;color:var(--text-secondary);font-size:13px;display:flex;align-items:center;gap:4px">
+                <svg width="16" height="16" viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-logout"/></svg>
+                <span>登出</span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="main-content" role="main">
+        {% block content %}{% endblock %}
+    </main>
+
+    {# 全局确认模态框（替代原生 confirm） #}
+    <div id="global-confirm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" style="z-index:9999">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h2 id="global-confirm-title">确认</h2>
+                <button class="btn-icon" aria-label="关闭" onclick="window._confirmResolve(false)">
+                    <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+                </button>
+            </div>
+            <p id="global-confirm-message" style="font-size:14px;color:var(--text-secondary);line-height:1.6"></p>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="window._confirmResolve(false)">取消</button>
+                <button class="btn btn-danger-solid" id="global-confirm-ok" onclick="window._confirmResolve(true)">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/vendor/marked.umd.js"></script>
+    <script>
+        // 全局启用 breaks: 让单个 \n 也渲染为 <br>，而非仅双换行才分段
+        marked.setOptions({ breaks: true });
+    </script>
+    <script src="/static/js/ws-client.js?v=3"></script>
+    <script src="/static/js/app.js?v=19"></script>
+    <script>
+    // 弹窗滚动增强：将 .modal 内容包裹进 .modal-scroll 内部滚动容器，
+    // 滚动条紧贴边框，不破坏圆角风格
+    document.querySelectorAll('.modal').forEach(modal => {
+        if (modal.querySelector(':scope > .modal-scroll')) return;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'modal-scroll';
+        while (modal.firstChild) wrapper.appendChild(modal.firstChild);
+        modal.appendChild(wrapper);
+    });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

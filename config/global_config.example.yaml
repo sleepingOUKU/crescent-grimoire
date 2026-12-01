@@ -1,0 +1,395 @@
+# ============================================================
+# Crescent Grimoire 全局配置模板（global_config.example.yaml）
+# ============================================================
+# 首次启动且 config/global_config.yaml 不存在时，会从本模板复制
+# 初始化；版本升级新增配置段时，也以本模板为准补齐缺失项
+# （已存在的 key 一律保留用户取值）。
+# 各字段详细说明见本文件注释（与 global_config.yaml 一致）。
+# ============================================================
+
+# LLM 服务商：key 为服务商名（models.*.provider 引用）
+providers: {}                      # 例：
+                                   #   siliconflow:
+                                   #     type: siliconflow
+                                   #     api_key: sk-xxx
+                                   #     base_url: null        # null = 用默认地址
+                                   #     timeout_seconds: 60
+
+# 模型定义：key 为模型别名（llm_routing 引用）
+models: {}                         # 例：
+                                   #   my-chat-model:
+                                   #     provider: siliconflow
+                                   #     capability: chat      # chat / embedding / rerank
+                                   #     model: Qwen/Qwen2.5-72B-Instruct
+                                   #     timeout_seconds: 60
+                                   #     temperature: 0.7          # 仅 chat
+                                   #     context_window: 128000    # token，用于折叠预算对齐
+                                   #     supports_multimodal: false
+
+# 用途 → 模型路由（值为 models 别名的有序列表，首个为主选）
+llm_routing:
+  agent_loop: []                   # Agent 主循环（对话/工具调用），配置页同时用于上下文压缩
+  intent: []                       # 意图识别
+  compression: []                  # 上下文折叠概况合并（配置页跟随 agent_loop）
+  memory: []                       # 记忆抽取/合并
+  classify: []                     # 分类类小任务
+  generation: []                   # 单次生成（网页端人设/技能/日程的 AI 生成）
+  embedding: []                    # 向量化（指向 capability: embedding 的模型）
+  rerank: []                       # 重排
+
+# 任务执行
+task:
+  max_concurrent: 3                # 全局同时执行的任务数上限
+  max_loop_iterations: 30          # 单任务 AgentLoop 最大轮数
+  loop_timeout_seconds: 300        # 整任务超时（秒）：到时注入提示让 LLM 收尾（软停）
+  loop_step_timeout_seconds: 300   # 单轮循环超时（秒）：单轮 LLM 调用/首 token 等待
+  max_waiting_per_session: 3       # 单会话排队任务数上限
+
+# 用户输入等待
+customer_input:
+  timeout_seconds: 1800            # ask_user 类「向用户提问」等待时长（秒）
+
+# LLM 调用容错
+llm:
+  max_retries: 0                   # 请求失败重试次数（0 = 关闭）
+  retry_base_delay: 0.5            # 重试退避基准延迟（秒，指数退避）
+  circuit_failures: 3              # 连续失败多少次触发 provider 熔断
+  circuit_cooldown_seconds: 60     # 熔断冷却（秒），冷却后半开尝试恢复
+
+# 上下文组装与折叠（压缩）
+compression:
+  # 折叠触发比例：上一轮 LLM 真实 prompt_tokens > token_budget × 此值 即折叠。
+  # 判定用真实 usage 值而非估算；0.85 已为本轮新增内容预留余量。
+  # token_budget 来源：sync_token_threshold（显式配置）→ 模型 context_window → 100000。
+  compress_trigger_ratio: 0.85
+  # 折叠目标比例：S0 折叠「尾部 keep_min_loops 个活轮次之前」的全部单元，
+  # 一次折叠只产出一条记录；折多少由保留窗决定，不再按目标比例截断。
+  compress_target_ratio: 0.15
+  # sync_token_threshold: 0      # 可选：显式折叠预算（token），0/缺省 = 跟随模型窗口
+  keep_min_loops: 5                # 尾部保留的活轮次数（可跨任务回溯，当前任务轮次同样计入）
+  overview_max_chars: 3000         # 单条折叠记录正文上限
+  overview_tolerance_ratio: 1.25   # 单条记录超长容差（≤上限×此值原文整条发送，超出前后各半截断）
+  fold_max_records: 20             # 折叠记录条数上限（FIFO 整条淘汰）
+  fold_min_records: 1              # 折叠记录保留下限（S2 删到此值仍超窗 → 终结任务）
+  fold_input_max_chars: 12000      # 生成记录正文的素材字符上限
+  # fold_text_hint: ""             # 记录正文长度软提示（只提示模型，不硬截断）
+  task_index_max_entries: 20       # 任务索引条数上限（只收录已折叠覆盖的已完成任务）
+  task_index_desc_chars: 60        # 索引行任务描述截断长度
+  task_index_result_chars: 120     # 索引行任务结论截断长度
+  loops_cache_max_tasks: 200       # 已完成任务 loops 的 LRU 缓存任务数
+  periodic_hours: 6                # 后台周期维护间隔（小时）
+  blob_retention_days: 7           # blob 落盘保留天数
+  blob_threshold: 10000            # 工具结果 blob 化字符阈值
+  blob_preview_chars: 500          # blob 化后的上下文预览字符数
+  user_memory_budget: 600          # 注入上下文的用户记忆字符预算
+  workspace_memory_budget: 1500    # 注入上下文的工作区记忆字符预算
+  session_memory_budget: 1000      # 会话执行概况字符预算
+  tool_result_max_chars: 8000      # 单轮工具结果回灌字符预算（多调用按条均摊）
+  tool_preview_chars: 800          # S1 兜底：工具入参/结果前后各半截断的字符数（t）
+  # 记忆合并触发（同 type 子簇；docs §11.2 #5）
+  memory_cluster_min_size: 3       # 子簇条数下限：≥ 此值即送 LLM 复核
+  memory_cluster_min_similarity: 0.9  # 子簇内最大相似度下限（条数不足时的第二条件）
+  # 同实体「事件型 fact → habit」升级（docs §11.1 #1）
+  memory_habit_upgrade_min_events: 3   # 同实体事件型 fact 条数下限
+  memory_habit_upgrade_min_span_days: 30  # 事件跨度下限（天）
+  memory_habit_stale_event_days: 180   # 老事件型 fact 退出合并池天数（仅排除、不归档；须 > 上一项）
+
+  # ── 记忆检索与派生（docs §9.7；默认值真源 ranking.py::MemoryPolicy）──
+  memory_tau_recall: 0.35          # 检索段最低相似度（低于此值不进本次注入）
+  memory_tau_hit: 0.6              # 判定「命中」的相似度阈值（首要标定对象，先看日志再调）
+  memory_prior_alpha: 5.0          # 命中率平滑先验强度（防新条目被小样本拉偏）
+  memory_weight_hysteresis: 0.05   # 权重阶梯滞回带（防边界抖动）
+  memory_half_life_days: 30.0      # H / R 遗忘半衰期（天）
+  memory_must_include_cap_user: 15      # 用户级必现池名额（等价旧键 memory.core_max_user）
+  memory_must_include_cap_workspace: 10 # 工作区级必现池名额
+  memory_weight5_cap: 15           # 5 分池上限（超额按 freq 排名，排名外封顶 4）
+  memory_must_include_budget_ratio: 0.3333  # 必现段独立预算占 user_memory_budget 比例
+  memory_archive_freq: 0.05        # 归档判据：freq 低于此值
+  memory_archive_min_exposure: 20.0 # 归档判据：曝光强度下限
+  memory_archive_idle_days: 90     # 归档判据：距最后命中超过此天数
+  memory_revive_on_hit: true       # 命中即复活：归档条目达到 τ_hit 时恢复 active
+
+  # 模式专属覆盖（可选）：compression.<mode>.<key> 优先于上面的公共键。
+  # 工作区 compression_mode 决定任务走哪套策略（task/chat，见 docs/审查与方案/上下文管线架构方案.md §4）。
+  # 定稿真源：docs/审查与方案/上下文压缩定稿速查.md chat 节（2026-10-10）——chat 不另设 loop 下限，复用上面的 keep_min_loops。
+  # task:
+  #   keep_min_loops: 5
+  # chat:
+  #   chat_round_gap_minutes: 30     # 相邻任务「尾-起」间隔超此值即分轮
+  #   chat_round_max_tasks: 10       # 单个 Round 最多包含的任务数（顶格即封口）
+  #   chat_heavy_loops: 3            # loop 数 ≥ 此值算重任务（走过程型概况）
+  #   chat_keep_recent_rounds: 10    # 近端逐字窗保底轮数
+  #   chat_keep_recent_tokens: 20000 # 近端逐字窗保底 token（与轮数取先到者）
+  #   chat_memory_recent_n: 5        # ① 历史记忆条数（来源已滑出上下文的最近 N 条）
+  #   chat_memory_related_n: 5       # ⑥ 相关记忆条数（每任务按输入重算）
+  #   chat_memory_scan_depth: 50     # ① 溯源过滤向回扫描的条目上限
+  #   chat_fold_target_ratio: 0.15   # chat 折叠目标线（独立于 compress_target_ratio）
+
+# 记忆系统
+memory:
+  core_max_user: 15                # 用户级核心记忆条数上限
+  core_max_workspace: 10           # 工作区级核心记忆条数上限
+  idle_seal_minutes: 5             # 会话静默多久后封口并提取最后一段（>=5min 的块状对话才攒得起来）
+  segment_gap_minutes: 30          # 相邻任务的「上段结束→下段开始」间隔超此值即切段
+  segment_max_tasks: 10            # 单段任务数上限（顶格立即封口，不等下一个任务）
+  segment_max_messages: 200        # 单段消息条数上限（长任务按条数兜底切段）
+  context_overlap_messages: 4      # 段首回带的「上文背景」消息条数（只便于理解指代，不宣称已提取）
+  unfinished_task_grace_minutes: 30 # 未终结任务超此值视为可封口（失败任务不写终态行，防游标卡死）
+  extraction_batch_max: 50         # 单批抽取的会话消息条数上限（段内再拆批）
+  max_batches_per_trigger: 8       # 单次触发最多消费的抽取批数（防长积压占死事件循环）
+  normal_inject_top_n: 15          # 注入上下文的普通记忆条数上限
+
+# 意图识别（用户实时干预检测）
+intent:
+  intervention_keywords:           # 命中即视为干预指令的关键词
+    [停一下, 停止, 别用, 换个方式, 不要用, 改一下, 修改, 纠正, 取消,
+     继续, 快一点, 慢一点, 跳过, 重新来, 那个任务, 之前的任务, 正在做的]
+  llm_confidence_threshold: 0.7    # LLM 意图判定的采纳置信度下限
+  target_confidence_threshold: 0.8 # 干预定向到具体任务的置信度下限
+
+# Web 控制台
+web:
+  host: 0.0.0.0
+  port: 8127
+  cors_origins:
+    [http://localhost:8127, http://127.0.0.1:8127]
+  theme: light
+
+# 控制台登录（首次启动需在 Web 设置账号密码）
+auth:
+  enabled: true
+  must_change_password: true       # 首次登录强制改密
+
+# 在线更新
+update:
+  remote: origin
+  branch: ''                       # 空 = 当前分支
+  uv_path: ''                      # 空 = PATH 查找
+  snapshot_data: true
+  keep_snapshots: 3
+  snapshot_max_mb: 2048
+
+# 消息渠道接入（wechat / qq 等，装好凭据后 enabled: true）
+listeners: {}
+
+# 回复分段（长回复拆条发送）
+reply_splitting:
+  enabled: true
+  pattern: '.*?[。？！~…]+|.+$'
+  max_segments: 4
+  min_split_chars: 30
+  max_split_chars: 200
+  interval_per_char_ms: 40
+  interval_max_ms: 2000
+  split_active_messages: false
+
+# 斜杠命令开关
+slash_commands:
+  help: {enabled: true}
+  clear: {enabled: true}
+  theme: {enabled: true}
+  status: {enabled: true}
+  workspace: {enabled: true}
+  tasks: {enabled: true}
+  stop: {enabled: true}
+  queue: {enabled: true}
+  remind: {enabled: true}
+  cron: {enabled: true}
+  skills: {enabled: true}
+
+# 工具调用审批队列（requires_confirmation 工具 / danger confirm 规则 /
+# 权限级别 approve 时进入 Web「插件页-审批队列」等待人工确认）
+approval:
+  auto_approve_all: true           # true = 全部自动批准（跳过人工确认，队列恒空）
+  timeout_seconds: 120             # 等待确认超时（秒）
+
+# 权限级别与危险命令防护
+computer_access:
+  default_level: local             # local / approve / full
+  readonly_skip_approval: true     # 只读操作跳过审批
+  levels:
+    local: {capabilities: [file, network], extra_allow: [], extra_deny: []}
+    approve: {capabilities: ['*'], extra_allow: [], extra_deny: []}
+    full: {capabilities: ['*'], extra_allow: [], extra_deny: []}
+  danger_rules:                    # action: block=拒绝 / confirm=需确认 / allow=停用同 pattern 默认规则
+                                   # platforms: 生效平台（windows / linux / macos / all）；缺省=全平台
+    command_executor:              # 命令文本正则（大小写不敏感）；Windows 专属规则标 platforms: [windows]，不会在 Linux 上误拦
+      # ── block：灾难级，不可逆（POSIX 语义，全平台） ──
+      - {pattern: 'rm\s+-rf\s+/', match: command, action: block,
+         description: 递归删除根目录，可能导致系统损坏}
+      - {pattern: mkfs, match: command, action: block}
+      - {pattern: 'dd\s+if=', match: command, action: block}
+      - {pattern: ':\(\)\{', match: command, action: block}
+      - {pattern: 'fork\s+bomb', match: command, action: block}
+      # ── block：灾难级（Windows cmd.exe / PowerShell） ──
+      - {pattern: '\bformat\s+[a-zA-Z]:', match: command, action: block, platforms: [windows],
+         description: 格式化磁盘分区，数据不可恢复}
+      - {pattern: '\bdiskpart\b', match: command, action: block, platforms: [windows],
+         description: 磁盘分区操作（clean 会直接清掉分区表）}
+      - {pattern: '\b(vssadmin|wmic)\b[^\n]*\bdelete\b[^\n]*\b(shadow|shadows|shadowcopy)\b',
+         match: command, action: block, platforms: [windows],
+         description: 删除卷影副本（勒索软件常见手法，系统还原点随之失效）}
+      - {pattern: '\bbcdedit\b', match: command, action: block, platforms: [windows],
+         description: 修改启动配置，可能导致系统无法启动}
+      - {pattern: '\b(del|erase)\b[^\n]*\s[a-zA-Z]:[\\/]\*', match: command, action: block,
+         platforms: [windows], description: 删除整个分区（含系统盘）的文件}
+      - {pattern: '\b(rd|rmdir)\b[^\n]*/[a-z]*s[a-z]*[^\n]*\s[a-zA-Z]:[\\/]?\s*$',
+         match: command, action: block, platforms: [windows],
+         description: 递归删除整个分区根目录（含系统盘）}
+      - {pattern: '\b(remove-item|ri)\b[^\n]*-(recurse|r)\b[^\n]*\s[a-zA-Z]:[\\/]?\s*$',
+         match: command, action: block, platforms: [windows],
+         description: 递归删除整个分区根目录（含系统盘）}
+      # ── confirm：合法但危险，转人工审批（命令文本两边含义相同） ──
+      - {pattern: '\brm\b[^;&|]*\s-{1,2}[a-zA-Z]*[rR][a-zA-Z]*', match: command,
+         action: confirm, description: 递归删除（rm -r / -rf / --recursive、PowerShell 的 rm 别名）}
+      - {pattern: 'git\s+push\b[^\n]*(\s--force\b|\s-f\b|\s--force-with-lease\b)',
+         match: command, action: confirm, description: 强制推送，可能覆盖远端历史}
+      - {pattern: 'git\s+reset\s+--hard', match: command, action: confirm,
+         description: 丢弃工作区改动}
+      - {pattern: 'git\s+clean\s+-[a-zA-Z]*[fd]', match: command, action: confirm,
+         description: 删除未跟踪文件}
+      - {pattern: '\b(shutdown|reboot|halt|poweroff)\b', match: command,
+         action: confirm, description: 关机 / 重启系统}
+      - {pattern: '\b(npm|yarn|pnpm)\s+publish\b|\btwine\s+upload\b', match: command,
+         action: confirm, description: 发布包到公共仓库}
+      # ── confirm：POSIX 语义（全平台；Windows 上经 WSL / Git Bash 同样命中） ──
+      - {pattern: '\b(sudo|doas)\b', match: command, action: confirm,
+         description: 提权执行}
+      - {pattern: 'chmod\s+(-R\s+)?777', match: command, action: confirm,
+         description: 放开全部权限}
+      - {pattern: '(curl|wget)[^|]*\|\s*(sudo\s+)?(ba|z|k)?sh\b', match: command,
+         action: confirm, description: 管道执行远程脚本}
+      - {pattern: '>\s*/dev/(sd|disk|nvme|rdisk|vd)', match: command,
+         action: confirm, description: 写入块设备}
+      - {pattern: '(>>?|\btee\b)[^|;&]*\.(bashrc|zshrc|bash_profile|profile)\b',
+         match: command, action: confirm,
+         description: 修改 shell 启动文件}
+      - {pattern: '\bcrontab\b', match: command, action: confirm,
+         description: 修改定时任务}
+      - {pattern: '\b(systemctl|launchctl)\b', match: command, action: confirm,
+         description: 修改系统服务}
+      - {pattern: '\bkill\s+-9\b|\bpkill\b|\bkillall\b', match: command,
+         action: confirm, description: 强制终止进程}
+      # ── confirm：Windows 专属（cmd.exe + PowerShell） ──
+      - {pattern: '\b(rmdir|rd)\b([^\n]*\s)?/[a-z]*s[a-z]*\b', match: command, action: confirm,
+         platforms: [windows], description: 递归删除目录（Windows rmdir /s）}
+      - {pattern: '\b(del|erase)\b([^\n]*\s)?/[a-z]*s[a-z]*\b', match: command, action: confirm,
+         platforms: [windows], description: 递归删除文件（Windows del /s）}
+      - {pattern: '\b(remove-item|ri)\b[^\n]*\s-(recurse|r)\b', match: command, action: confirm,
+         platforms: [windows], description: 递归删除（PowerShell Remove-Item -Recurse）}
+      - {pattern: '(^|\s)-(encodedcommand|enc)\b|\bfrombase64string\b', match: command,
+         action: confirm, platforms: [windows], description: Base64 编码命令，内容被混淆无法审查}
+      - {pattern: '\bset-executionpolicy\b[^\n]*\b(unrestricted|bypass)\b', match: command,
+         action: confirm, platforms: [windows], description: 放宽 PowerShell 脚本执行策略}
+      - {pattern: '\b(iwr|irm|invoke-webrequest|invoke-restmethod)\b[^\n]*\|\s*(iex|invoke-expression)\b',
+         match: command, action: confirm, platforms: [windows], description: 管道执行远程脚本（Windows）}
+      - {pattern: '\breg\s+(add|delete|import|restore)\b', match: command, action: confirm,
+         platforms: [windows], description: 修改注册表}
+      - {pattern: '\bsc(\.exe)?\s+(delete|config|stop)\b', match: command, action: confirm,
+         platforms: [windows], description: 修改系统服务}
+      - {pattern: '\bschtasks\b[^\n]*/(create|delete|change|run)\b', match: command, action: confirm,
+         platforms: [windows], description: 修改计划任务}
+      - {pattern: '\btaskkill\b[^\n]*/f\b', match: command, action: confirm, platforms: [windows],
+         description: 强制终止进程}
+      - {pattern: '\b(takeown|icacls)\b', match: command, action: confirm, platforms: [windows],
+         description: 修改文件所有权 / 访问控制列表}
+      - {pattern: '\bwevtutil\s+cl\b', match: command, action: confirm, platforms: [windows],
+         description: 清空事件日志（掩盖痕迹）}
+      - {pattern: '\bnet\s+(user|localgroup)\b[^\n]*/(add|delete)\b', match: command,
+         action: confirm, platforms: [windows], description: 新增 / 删除系统账户或用户组}
+      - {pattern: '\bcipher\s+/w\b', match: command, action: confirm, platforms: [windows],
+         description: 擦除磁盘空闲空间，已删数据无法恢复}
+    file_delete:                   # 文件路径正则；POSIX 系统目录（全平台）与 Windows 系统目录各一条
+      - {pattern: '^/(etc|usr|bin|sbin|boot|dev|sys|System|Library)(/|$)', match: path,
+         action: block, description: 禁止删除系统目录}
+      - {pattern: '^[a-zA-Z]:[\\/](?:Windows|Program Files(?: \(x86\))?)(?:[\\/]|$)', match: path,
+         action: block, platforms: [windows], description: 禁止删除系统目录（Windows）}
+    file_write:
+      - {pattern: '^/(etc|usr|bin|sbin|boot|dev|sys|System|Library)(/|$)', match: path,
+         action: block, description: 禁止写入系统目录}
+      - {pattern: '^[a-zA-Z]:[\\/](?:Windows|Program Files(?: \(x86\))?)(?:[\\/]|$)', match: path,
+         action: block, platforms: [windows], description: 禁止写入系统目录（Windows）}
+    file_edit:
+      - {pattern: '^/(etc|usr|bin|sbin|boot|dev|sys|System|Library)(/|$)', match: path,
+         action: block, description: 禁止编辑系统目录内的文件}
+      - {pattern: '^[a-zA-Z]:[\\/](?:Windows|Program Files(?: \(x86\))?)(?:[\\/]|$)', match: path,
+         action: block, platforms: [windows], description: 禁止编辑系统目录内的文件（Windows）}
+
+# 人设
+persona:
+  current_persona_id: persona-default
+
+# 联网搜索
+search:
+  # 搜索降级链：默认仅内置源（无需配置即可用）。
+  # 需要豆包等第三方源时，在设置页「联网搜索」手动添加，或在此追加并填好 api_key。
+  # 删空此列表则自动回退为全部内置源。
+  chain: [bing_cn, baidu]
+  timeout: 10
+  circuit:
+    failure_threshold: 3
+    cooldown_seconds: 300
+  providers:
+    bing_cn: {enabled: true}
+    baidu: {enabled: true}
+    bocha: {enabled: false, api_key: '', endpoint: 'https://api.bochaai.com/v1/web-search'}
+    tavily: {enabled: false, api_key: ''}
+    doubao:
+      enabled: false               # 默认不启用；使用 doubao 搜索需填 key（保存后自动加密）
+      api_key: ''
+      endpoint: https://open.feedcoopapi.com/search_api/web_search
+      search_type: web
+
+# MCP 服务
+mcp:
+  enabled: false
+  servers: {}                      # 例：
+                                   #   my-server:
+                                   #     transport: streamable-http   # stdio / streamable-http
+                                   #     timeout: 30
+                                   #     url: http://127.0.0.1:8080/mcp
+
+# 主动消息
+proactive:
+  enabled: false
+  evaluation_interval_minutes: 30
+  min_interval_minutes: 60        # 两次主动消息最小间隔；也是延续无回复指数后退的基准
+  quiet_hours_start: '23:00'
+  quiet_hours_end: '08:00'
+  # 每日最大「会话延续」消息数（日程提醒不受此限制）。
+  # 延续消息未获回复时按最小间隔指数后退（60→120→240 分钟），连续 3 次无回复停止延续。
+  max_daily_messages: 8
+  enabled_scenes: [schedule_reminder, conversation_follow]
+
+# 知识库（RAG）
+knowledge:
+  enabled: true
+  default_collection: ''
+  chunk: {target_chars: 1000, overlap_chars: 150, min_chars: 120, max_chars: 2000}
+  embed: {batch_size: 16, max_concurrency: 2, max_retries: 3, dim: 1024, normalize: true}
+  retrieve:
+    dense_k: 40                    # 向量召回条数
+    bm25_k: 40                     # 关键词召回条数
+    candidate_k: 30                # 进入重排的候选条数
+    rerank_top_n: 6                # 重排后保留条数
+    min_score: 0.2
+    rerank_char_limit: 1200
+    hybrid: true
+  output: {max_chars_per_chunk: 600, max_total_chars: 3000}
+  ingest:
+    max_file_mb: 20
+    allowed_ext: [.md, .txt, .rst, .pdf, .html, .htm, .json, .csv, .py]
+  route:
+    enabled: true
+    max_collections: 2
+    keyword_min_score: 1.0
+    margin: 1.5
+    use_llm_fallback: true
+    max_fanout: 3
+
+# 可观测性日志（开关需重启生效）
+observability:
+  log_retention_days: 7
+  llm_request: {enabled: false}    # LLM 请求全量落盘 logs/llm_request.log
+  llm_response: {enabled: false}   # LLM 响应全量落盘 logs/llm_response.log
+  tool_call: {enabled: false}      # 工具调用落盘 logs/tool_call.log

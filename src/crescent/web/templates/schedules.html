@@ -1,0 +1,226 @@
+{# schedules.html — 日程页：定时任务管理 #}
+{% extends "base.html" %}
+{% block title %}日程 - Crescent Grimoire{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div>
+            <div><p class="eyebrow">Schedules</p>
+            <h1 class="page-title">日程管理</h1></div>
+        </div>
+        <div class="page-header-right">
+            <p class="page-subtitle">管理 AI 伴侣的主动行为 — 定时/一次性触发任务</p>
+            <button id="btn-new-schedule" class="btn btn-primary btn-sm">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-add"/></svg></span>
+            新建任务
+        </button>
+        </div>
+    </div>
+
+    {# Tab：定时任务（配置）/ 执行记录（一行 = 一次运行） #}
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="tasks">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-schedules"/></svg></span>
+            定时任务
+        </button>
+        <button class="tab-btn" data-tab="runs">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-activity"/></svg></span>
+            执行记录
+        </button>
+    </div>
+
+    {# 定时任务 Tab #}
+    <div id="tab-tasks" class="tab-panel active">
+        {# 工具条：搜索 + 筛选 + 计数 #}
+        <div class="toolbar" id="schedules-toolbar">
+            <div class="search-input-wrap" style="flex:1;max-width:320px">
+                <span class="icon icon-sm search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-search"/></svg></span>
+                <input id="schedule-search" class="search-input" placeholder="搜索任务名称或指导文本...">
+            </div>
+            <span class="toolbar-divider"></span>
+            <button class="filter-chip active" data-group="status" data-value="all">全部</button>
+            <button class="filter-chip" data-group="status" data-value="enabled">启用</button>
+            <button class="filter-chip" data-group="status" data-value="disabled">禁用</button>
+            <span class="toolbar-divider"></span>
+            <button class="filter-chip active" data-group="type" data-value="all">全部类型</button>
+            <button class="filter-chip" data-group="type" data-value="recurring">周期</button>
+            <button class="filter-chip" data-group="type" data-value="once">一次性</button>
+            <span id="schedule-count" class="toolbar-count"></span>
+            <button id="schedules-refresh" class="btn btn-secondary btn-sm" type="button" title="重新查询最新数据">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-refresh"/></svg></span>
+                刷新
+            </button>
+        </div>
+
+        {# 定时任务列表（表格；窄屏经 .table-cards 回退为卡片） #}
+        <table class="data-table table-cards">
+            <thead>
+                <tr>
+                    <th style="width:28%">任务</th>
+                    <th style="width:10%">状态</th>
+                    <th style="width:20%">触发规则</th>
+                    <th style="width:14%">下次执行</th>
+                    <th style="width:14%">上次执行</th>
+                    <th style="width:120px">操作</th>
+                </tr>
+            </thead>
+            <tbody id="schedules-tbody">
+                <tr><td colspan="6" class="empty-state">加载中...</td></tr>
+            </tbody>
+        </table>
+        <div id="schedules-empty" class="empty-page hidden">
+            <div class="icon-svg">
+                <svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-schedules"/></svg>
+            </div>
+            <p>暂无定时任务，点击右上角新建</p>
+        </div>
+        {# 分页控件（与记忆页同款：共 N 条 · 第 x/y 页 + 上一页/下一页） #}
+        <div id="schedules-pagination" class="list-pagination"></div>
+    </div>
+
+    {# 执行记录 Tab（一行 = 一次运行；时间倒序游标分页） #}
+    <div id="tab-runs" class="tab-panel">
+        <div class="toolbar">
+            <span class="section-hint" style="margin-left:0">一行 = 一次运行，按时间倒序；仅保留最近 30 天</span>
+            <button id="history-refresh" class="btn btn-secondary btn-sm" type="button" title="重新查询最新数据" style="margin-left:auto">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-refresh"/></svg></span>
+                刷新
+            </button>
+        </div>
+        <table class="data-table table-cards">
+            <thead>
+                <tr>
+                    <th style="width:18%">触发时间</th>
+                    <th style="width:30%">任务名称</th>
+                    <th style="width:12%">类型</th>
+                    <th style="width:12%">耗时</th>
+                    <th style="width:12%">状态</th>
+                    <th style="width:16%">任务 ID</th>
+                </tr>
+            </thead>
+            <tbody id="schedule-history-tbody">
+                <tr><td colspan="6" class="empty-state">暂无执行记录</td></tr>
+            </tbody>
+        </table>
+        <div id="history-more-wrap" class="hidden" style="text-align:center;margin-top:12px">
+            <button id="history-more" class="btn btn-secondary btn-sm" type="button">加载更多</button>
+        </div>
+    </div>
+</div>
+
+{# 新建/编辑定时任务模态框 #}
+<div id="schedule-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h2 id="schedule-modal-title">新建任务</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('schedule-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+            </button>
+        </div>
+
+        <div style="display:grid;gap:14px">
+            {# AI 生成面板（仅新建模式显示，交互参考能力-技能-新建技能） #}
+            {# margin:0 -13px 抵消边框(1px)+内边距(12px)，使内部控件与下方表单左右对齐 #}
+            <div id="schedule-gen-panel" style="margin:0 -13px;padding:10px 12px;border:1px dashed var(--border);border-radius:8px;background:var(--bg-secondary)">
+                <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;margin-bottom:8px">
+                    <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-sparkle"/></svg></span>
+                    AI 生成：描述想要的定时任务，自动生成名称、触发规则与指导文本
+                </label>
+                <div style="display:flex;gap:8px;align-items:stretch">
+                    <textarea id="schedule-gen-desc" class="form-textarea" rows="2" style="flex:1" placeholder="例如：每天早上 8 点推送分类新闻简报"></textarea>
+                    <button id="btn-generate-schedule" class="btn btn-primary btn-sm" style="align-self:center;white-space:nowrap">生成</button>
+                </div>
+            </div>
+
+            {# 任务名称 #}
+            <div class="form-group">
+                <label class="form-label">任务名称 *</label>
+                <input id="schedule-name" class="form-input" placeholder="如：早安问候、每日总结">
+            </div>
+
+            {# 任务类型 #}
+            <div class="form-group">
+                <label class="form-label">任务类型</label>
+                <div style="display:flex;gap:8px" id="task-type-group">
+                    <button class="type-btn active" data-type="recurring">
+                        <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-recurring"/></svg></span>
+                        周期重复
+                    </button>
+                    <button class="type-btn" data-type="once">
+                        <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-once"/></svg></span>
+                        一次性
+                    </button>
+                </div>
+            </div>
+
+            {# 周期配置 (recurring) #}
+            <div id="field-cron" class="form-group">
+                <label class="form-label">Cron 表达式</label>
+                <input id="schedule-cron" class="form-input" placeholder="如：0 8 * * *">
+                <div id="cron-preview" class="cron-preview hidden">
+                    含义：<span class="human-readable"></span>
+                </div>
+                <div id="cron-preview-runs" class="hidden"></div>
+                <div class="form-group" style="margin-top:8px">
+                    <label class="form-label">最大执行次数 (0=无限)</label>
+                    <input id="schedule-max-runs" type="number" class="form-input" value="0" min="0" style="width:120px">
+                </div>
+            </div>
+
+            {# 指定时间 (once) #}
+            <div id="field-run-at" class="form-group hidden">
+                <label class="form-label" id="run-at-label">执行时间</label>
+                <input id="schedule-run-at" type="datetime-local" class="form-input">
+                <div class="form-hint" id="run-at-hint"></div>
+            </div>
+
+            {# 指导文本 #}
+            <div class="form-group">
+                <label class="form-label">指导文本 *</label>
+                <textarea id="schedule-instruction" class="form-textarea" rows="5"
+                    placeholder="描述任务触发时 AI 应该做什么...&#10;&#10;示例：请生成今日天气播报和日程提醒。&#10;可以使用 code-analyzer 技能分析最近提交的代码。"></textarea>
+                <div class="form-hint">触发时发送给 LLM 的指令内容。可在文本中提及希望使用的技能名称。</div>
+            </div>
+
+            {# 关联 Skill (可选) #}
+            <div class="form-group">
+                <label class="form-label">建议技能 (可选)</label>
+                <select id="schedule-skill" class="form-select">
+                    <option value="">不指定 (LLM 自行决定)</option>
+                </select>
+            </div>
+
+            {# 其他配置 #}
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div class="form-group">
+                    <label class="form-label">目标渠道</label>
+                    <select id="schedule-channel" class="form-select">
+                        <option value="auto">自动选择（按最近活跃渠道）</option>
+                        <option value="web">Web</option>
+                        <option value="qq">QQ</option>
+                        <option value="wechat">微信</option>
+                    </select>
+                    <div class="form-hint">自动选择：推送到最近活跃的渠道；指定渠道：直接推送到对应渠道</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">启用状态</label>
+                    <label class="toggle" style="margin-top:6px">
+                        <input id="schedule-enabled" type="checkbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('schedule-modal').classList.add('hidden')">取消</button>
+            <button id="btn-save-schedule" class="btn btn-primary">保存</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/schedules.js?v=16"></script>
+{% endblock %}

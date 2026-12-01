@@ -1,0 +1,409 @@
+{# login.html — 登录页 #}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0a">
+    <title>登录 - Crescent Grimoire</title>
+    <link rel="icon" type="image/svg+xml" href="/static/icons/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=35">
+    <script>
+        // 主题初始化（独立于业务，仅通过公开 API + localStorage）
+        // 优先级: localStorage > 服务端公开 API > 默认 light
+        (function(){
+            var local = localStorage.getItem('crescent-theme');
+            if (local) {
+                // 同步路径：localStorage 有值，立即应用，无闪烁
+                document.documentElement.setAttribute('data-theme', local);
+            } else {
+                // 异步路径：首次访问，从服务端获取
+                // 先隐藏 body 避免亮→暗闪烁
+                document.documentElement.style.visibility = 'hidden';
+                fetch('/api/config/theme')
+                    .then(function(r){ return r.json(); })
+                    .then(function(d){
+                        var theme = d.theme || 'light';
+                        document.documentElement.setAttribute('data-theme', theme);
+                        localStorage.setItem('crescent-theme', theme);
+                    })
+                    .catch(function(){
+                        document.documentElement.setAttribute('data-theme', 'light');
+                    })
+                    .finally(function(){
+                        document.documentElement.style.visibility = '';
+                    });
+            }
+        })();
+    </script>
+    <style>
+        .login-theme-toggle {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: none;
+            border: 1px solid var(--border, #ddd);
+            border-radius: var(--radius, 8px);
+            padding: 6px 8px;
+            cursor: pointer;
+            color: var(--text-secondary, #888);
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: color 0.15s, border-color 0.15s;
+        }
+        .login-theme-toggle:hover {
+            color: var(--text, #333);
+            border-color: var(--accent, #0a0a0a);
+        }
+        .login-container {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: var(--bg, #f5f5f5);
+        }
+        .login-card {
+            width: 100%;
+            max-width: 380px;
+            padding: 40px 32px;
+            background: var(--bg-card, #fff);
+            border: 1px solid var(--border, #e5e5e5);
+            border-radius: var(--radius-lg, 16px);
+            box-shadow: var(--shadow-md, 0 4px 12px rgba(0,0,0,0.06));
+        }
+        .login-logo {
+            text-align: center;
+            margin-bottom: 32px;
+            color: var(--text, #0a0a0a);
+        }
+        .login-logo img {
+            width: 120px;
+            height: 120px;
+            object-fit: contain;
+            margin-bottom: 12px;
+        }
+        .login-logo h1 {
+            font-family: 'DM Serif Display', 'Geist', serif;
+            font-size: 26px;
+            font-weight: 400;
+            letter-spacing: -0.01em;
+            color: var(--text, #0a0a0a);
+            margin: 0 0 4px 0;
+        }
+        .login-logo p {
+            font-size: 13px;
+            color: var(--text-secondary, #888);
+            margin: 0;
+        }
+        .login-form .form-group {
+            margin-bottom: 18px;
+        }
+        .login-form .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: var(--text-secondary, #525252);
+            margin-bottom: 6px;
+        }
+        .login-form .form-input {
+            width: 100%;
+            padding: 10px 14px;
+            font-size: 14px;
+            border: 1px solid var(--border, #ddd);
+            border-radius: var(--radius, 8px);
+            background: var(--bg-input, #fafafa);
+            color: var(--text, #333);
+            box-sizing: border-box;
+            transition: border-color 0.15s;
+        }
+        .login-form .form-input:focus {
+            outline: none;
+            border-color: var(--accent, #6366f1);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+        }
+        .login-btn {
+            width: 100%;
+            padding: 11px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent-foreground, #fafafa);
+            background: var(--accent, #0a0a0a);
+            border: none;
+            border-radius: var(--radius-md, 10px);
+            cursor: pointer;
+            transition: filter 0.15s;
+            margin-top: 8px;
+        }
+        .login-btn:hover { filter: brightness(0.96); }
+        .login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .login-error {
+            display: none;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: var(--danger, #dc2626);
+            background: color-mix(in srgb, var(--danger, #dc2626) 8%, transparent);
+            border: 1px solid color-mix(in srgb, var(--danger, #dc2626) 25%, transparent);
+            border-radius: var(--radius, 8px);
+        }
+        .login-error.show { display: block; }
+        .login-warning {
+            display: none;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: var(--warning, #92400e);
+            background: color-mix(in srgb, var(--warning, #d97706) 8%, transparent);
+            border: 1px solid color-mix(in srgb, var(--warning, #d97706) 25%, transparent);
+            border-radius: var(--radius, 8px);
+        }
+        .login-warning.show { display: block; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <button class="login-theme-toggle" id="login-theme-toggle" aria-label="切换主题">
+            <span id="login-theme-icon" style="display:flex;align-items:center">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </span>
+        </button>
+        <div class="login-card">
+            <div class="login-logo">
+                <img src="/static/images/logo.svg" alt="Crescent Grimoire" width="120" height="120">
+                <h1>Crescent Grimoire</h1>
+                <p id="login-subtitle">请登录以继续</p>
+            </div>
+
+            <div id="login-error" class="login-error"></div>
+            <div id="login-warning" class="login-warning"></div>
+
+            {# 登录表单 #}
+            <form id="login-form" class="login-form" autocomplete="on">
+                <div class="form-group">
+                    <label class="form-label" for="login-username">用户名</label>
+                    <input id="login-username" class="form-input" type="text" name="username" placeholder="请输入用户名" required autofocus>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="login-password">密码</label>
+                    <div class="password-wrap">
+                        <input id="login-password" class="form-input" type="password" name="password" placeholder="请输入密码" required>
+                        <button type="button" class="password-toggle" aria-label="显示密码" tabindex="-1">
+                            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <button id="login-btn" class="login-btn" type="submit">登 录</button>
+            </form>
+
+            {# 强制修改密码表单（默认隐藏） #}
+            <form id="change-password-form" class="login-form hidden" autocomplete="off">
+                <div class="form-group">
+                    <label class="form-label" for="cp-old-password">原密码</label>
+                    <input id="cp-old-password" class="form-input" type="password" placeholder="输入当前密码" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="cp-new-password">新密码</label>
+                    <input id="cp-new-password" class="form-input" type="password" placeholder="至少 6 个字符" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="cp-confirm-password">确认新密码</label>
+                    <input id="cp-confirm-password" class="form-input" type="password" placeholder="再次输入新密码" required>
+                </div>
+                <button id="cp-btn" class="login-btn" type="submit">修改密码并继续</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        'use strict';
+
+        // Theme toggle on login page
+        var themeBtn = document.getElementById('login-theme-toggle');
+        var themeIcon = document.getElementById('login-theme-icon');
+        function updateLoginThemeIcon() {
+            var t = document.documentElement.getAttribute('data-theme') || 'light';
+            var isDark = t === 'dark';
+            themeIcon.innerHTML = isDark
+                ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>'
+                : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+            themeBtn.setAttribute('aria-label', isDark ? '切换亮色主题' : '切换暗色主题');
+        }
+        updateLoginThemeIcon();
+        themeBtn.addEventListener('click', function() {
+            var current = document.documentElement.getAttribute('data-theme') || 'light';
+            var next = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('crescent-theme', next);
+            updateLoginThemeIcon();
+            // 同步到服务端配置
+            fetch('/api/config/theme', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ theme: next })
+            }).catch(function(err){ console.warn('[Theme] 后端保存失败:', err.message); });
+        });
+
+        // Password visibility toggle
+        document.querySelectorAll('.password-toggle').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var wrap = this.closest('.password-wrap');
+                var input = wrap.querySelector('input');
+                var isPassword = input.type === 'password';
+                input.type = isPassword ? 'text' : 'password';
+                wrap.querySelector('.icon-eye').style.display = isPassword ? 'block' : 'none';
+                wrap.querySelector('.icon-eye-off').style.display = isPassword ? 'none' : 'block';
+                this.setAttribute('aria-label', isPassword ? '隐藏密码' : '显示密码');
+                input.focus();
+            });
+        });
+
+        const form = document.getElementById('login-form');
+        const cpForm = document.getElementById('change-password-form');
+        const errorBox = document.getElementById('login-error');
+        const warningBox = document.getElementById('login-warning');
+        const subtitle = document.getElementById('login-subtitle');
+
+        // 认证未启用时无需登录，直接进入系统（修复 bug 5.3 死锁）
+        fetch('/api/auth/status').then(r => r.json()).then((s) => {
+            if (s && s.enabled === false) {
+                window.location.href = '/';
+            }
+        }).catch(function() { /* 接口不可达时保持登录页 */ });
+
+        function showError(msg) {
+            errorBox.textContent = msg;
+            errorBox.classList.add('show');
+        }
+        function hideError() {
+            errorBox.classList.remove('show');
+        }
+        function showWarning(msg) {
+            warningBox.textContent = msg;
+            warningBox.classList.add('show');
+        }
+        function hideWarning() {
+            warningBox.classList.remove('show');
+        }
+
+        // 切换到修改密码界面
+        function showChangePassword() {
+            form.classList.add('hidden');
+            cpForm.classList.remove('hidden');
+            subtitle.textContent = '首次登录，请修改密码';
+            showWarning('为保障安全，首次登录必须修改密码');
+            hideError();
+        }
+
+        // ===== 登录 =====
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideError();
+
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            if (!username || !password) {
+                showError('请输入用户名和密码');
+                return;
+            }
+
+            const btn = document.getElementById('login-btn');
+            btn.disabled = true;
+            btn.textContent = '登录中...';
+
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password }),
+                });
+                const data = await res.json();
+
+                if (res.ok && data.success) {
+                    localStorage.setItem('crescent-auth-token', data.token);
+                    if (data.must_change_password) {
+                        showChangePassword();
+                    } else {
+                        window.location.href = '/';
+                    }
+                } else {
+                    showError(data.error || '用户名或密码错误');
+                }
+            } catch (err) {
+                showError('网络错误，请稍后重试');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '登 录';
+            }
+        });
+
+        // ===== 强制修改密码 =====
+        cpForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideError();
+
+            const oldPwd = document.getElementById('cp-old-password').value;
+            const newPwd = document.getElementById('cp-new-password').value;
+            const confirmPwd = document.getElementById('cp-confirm-password').value;
+
+            if (!oldPwd || !newPwd || !confirmPwd) {
+                showError('请填写所有字段');
+                return;
+            }
+            if (newPwd !== confirmPwd) {
+                showError('两次输入的新密码不一致');
+                return;
+            }
+            if (newPwd.length < 6) {
+                showError('新密码至少 6 个字符');
+                return;
+            }
+
+            const btn = document.getElementById('cp-btn');
+            btn.disabled = true;
+            btn.textContent = '修改中...';
+
+            try {
+                const token = localStorage.getItem('crescent-auth-token');
+                const res = await fetch('/api/auth/change-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ old_password: oldPwd, new_password: newPwd }),
+                });
+                const data = await res.json();
+
+                if (res.ok && data.success) {
+                    localStorage.removeItem('crescent-auth-token');
+                    // 跳回登录页用新密码登录
+                    subtitle.textContent = '密码修改成功，请重新登录';
+                    showWarning('请使用新密码登录');
+                    cpForm.classList.add('hidden');
+                    form.classList.remove('hidden');
+                    hideWarning();
+                    showWarning('密码已修改，请使用新密码登录');
+                } else {
+                    showError(data.error || '修改失败');
+                }
+            } catch (err) {
+                showError('网络错误，请稍后重试');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '修改密码并继续';
+            }
+        });
+    })();
+    </script>
+</body>
+</html>

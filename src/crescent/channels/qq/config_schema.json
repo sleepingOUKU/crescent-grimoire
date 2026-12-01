@@ -1,0 +1,129 @@
+{
+  "type": "object",
+  "title": "QQ 渠道配置",
+  "description": "通过 QQ 官方 botpy SDK 接入 QQ 机器人平台，支持频道、群聊、好友消息收发",
+  "properties": {
+    "app_id": {
+      "type": "string",
+      "title": "App ID",
+      "description": "QQ 机器人的 App ID，从 QQ 开放平台获取",
+      "default": "",
+      "ui:placeholder": "请输入 App ID"
+    },
+    "app_secret": {
+      "type": "string",
+      "title": "App Secret",
+      "description": "QQ 机器人的 App Secret，从 QQ 开放平台获取",
+      "default": "",
+      "ui:placeholder": "请输入 App Secret",
+      "ui:widget": "password"
+    },
+    "sandbox": {
+      "type": "boolean",
+      "title": "沙箱模式",
+      "description": "是否使用沙箱环境（仅测试消息，上线前请关闭）",
+      "default": true
+    },
+    "listen_guild": {
+      "type": "boolean",
+      "title": "频道消息",
+      "description": "监听频道内 @机器人 的消息",
+      "default": true
+    },
+    "listen_group": {
+      "type": "boolean",
+      "title": "群聊消息",
+      "description": "监听群聊内 @机器人 的消息",
+      "default": true
+    },
+    "listen_c2c": {
+      "type": "boolean",
+      "title": "好友消息",
+      "description": "监听好友（C2C）消息",
+      "default": true
+    },
+    "listen_dm": {
+      "type": "boolean",
+      "title": "频道私信",
+      "description": "监听频道私信消息",
+      "default": true
+    },
+    "data_dir": {
+      "type": "string",
+      "title": "数据存储目录",
+      "description": "状态文件的存储路径",
+      "default": "data/qq",
+      "ui:placeholder": "data/qq"
+    },
+    "reply_splitting_enabled": {
+      "type": "boolean",
+      "title": "回复分段发送",
+      "description": "把回复按句末标点（。？！~…）切成多条消息依次发出；段数受被动回复配额（4 次/消息）约束",
+      "default": true
+    },
+    "reply_splitting_max_segments": {
+      "type": "integer",
+      "title": "分段最大条数",
+      "description": "单次回复最多拆分为几条消息（建议 ≤3，给后续追问预留被动配额；留空则继承全局配置）",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "reply_splitting_min_split_chars": {
+      "type": "integer",
+      "title": "最小分段字符数",
+      "description": "全文低于该字符数时不分段，整条发出（留空则继承全局配置）",
+      "minimum": 1
+    },
+    "reply_splitting_max_split_chars": {
+      "type": "integer",
+      "title": "最大分段字符数",
+      "description": "全文达到该字符数时不分段，整条发出（长解释性文本切条反而割裂阅读）；0 = 不设上限，留空则继承全局配置",
+      "minimum": 0
+    },
+    "reply_splitting_interval_per_char_ms": {
+      "type": "integer",
+      "title": "每字符间隔 (ms)",
+      "description": "段间停顿与段字数成正比：间隔 = 字数 × 该值（ms）。留空则继承全局配置",
+      "minimum": 0,
+      "ui:unit": "ms"
+    },
+    "reply_splitting_interval_max_ms": {
+      "type": "integer",
+      "title": "最大间隔 (ms)",
+      "description": "段间停顿封顶值；段过长导致基准间隔超过该值时，在 1s~该值 内随机一个（默认 2000=2s）",
+      "minimum": 1,
+      "ui:unit": "ms"
+    },
+    "reply_splitting_split_active": {
+      "type": "boolean",
+      "title": "主动消息也分段",
+      "description": "定时/主动推送（无 msg_id）是否分段；会成倍消耗主动消息配额，默认关闭",
+      "default": false
+    },
+    "reply_splitting_pattern": {
+      "type": "string",
+      "title": "分段正则",
+      "description": "自定义切分正则（高级选项，留空则继承全局配置，默认为官方正则）",
+      "ui:placeholder": "留空即继承全局配置"
+    }
+  },
+  "required": ["app_id", "app_secret"],
+  "ui:order": [
+    "app_id",
+    "app_secret",
+    "sandbox",
+    "listen_guild",
+    "listen_group",
+    "listen_c2c",
+    "listen_dm",
+    "data_dir",
+    "reply_splitting_enabled",
+    "reply_splitting_max_segments",
+    "reply_splitting_min_split_chars",
+    "reply_splitting_max_split_chars",
+    "reply_splitting_interval_per_char_ms",
+    "reply_splitting_interval_max_ms",
+    "reply_splitting_split_active",
+    "reply_splitting_pattern"
+  ]
+}

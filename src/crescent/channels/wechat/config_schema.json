@@ -1,0 +1,171 @@
+{
+  "type": "object",
+  "title": "微信渠道配置",
+  "description": "通过 iLink Bot API 接入微信，支持 QR 码登录和长轮询消息收发",
+  "properties": {
+    "base_url": {
+      "type": "string",
+      "title": "API 基础 URL",
+      "description": "iLink Bot API 服务器地址（微信官方固定地址，无需修改）",
+      "default": "https://ilinkai.weixin.qq.com",
+      "ui:hidden": true
+    },
+    "cdn_base_url": {
+      "type": "string",
+      "title": "CDN 基础 URL",
+      "description": "微信 CDN 地址（微信官方固定地址，无需修改）",
+      "default": "https://novac2c.cdn.weixin.qq.com/c2c",
+      "ui:hidden": true
+    },
+    "route_tag": {
+      "type": "string",
+      "title": "路由标签",
+      "description": "可选的路由标签，用于灰度发布等场景（内部参数，无需修改）",
+      "default": null,
+      "ui:hidden": true
+    },
+    "bot_agent": {
+      "type": "string",
+      "title": "Bot 代理标识",
+      "description": "Bot 的代理标识，用于区分多个 Bot 实例",
+      "default": "Crescent"
+    },
+    "ilink_app_id": {
+      "type": "string",
+      "title": "iLink App ID",
+      "description": "iLink 平台应用标识（微信官方固定值，无需修改）",
+      "default": "bot",
+      "ui:hidden": true
+    },
+    "client_version": {
+      "type": "string",
+      "title": "客户端版本号",
+      "description": "协议版本号（内部参数，无需修改）",
+      "default": "0.1.0",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "ui:hidden": true
+    },
+    "long_poll_timeout_ms": {
+      "type": "integer",
+      "title": "长轮询超时 (ms)",
+      "description": "获取消息的长轮询超时时间，建议 30-60 秒",
+      "default": 35000,
+      "minimum": 10000,
+      "maximum": 60000,
+      "ui:unit": "ms"
+    },
+    "max_consecutive_failures": {
+      "type": "integer",
+      "title": "最大连续失败次数",
+      "description": "超过此次数后进入退避模式，暂停请求",
+      "default": 3,
+      "minimum": 1,
+      "maximum": 10
+    },
+    "backoff_delay_ms": {
+      "type": "integer",
+      "title": "退避延迟 (ms)",
+      "description": "达到最大失败次数后的重试延迟",
+      "default": 30000,
+      "minimum": 5000,
+      "ui:unit": "ms"
+    },
+    "retry_delay_ms": {
+      "type": "integer",
+      "title": "重试延迟 (ms)",
+      "description": "单次失败后的立即重试延迟",
+      "default": 2000,
+      "minimum": 500,
+      "ui:unit": "ms"
+    },
+    "data_dir": {
+      "type": "string",
+      "title": "数据存储目录",
+      "description": "账号凭据、sync_buf、context_token 等状态文件的存储路径",
+      "default": "data/wechat",
+      "ui:placeholder": "data/wechat"
+    },
+    "reply_splitting_enabled": {
+      "type": "boolean",
+      "title": "回复分段发送",
+      "description": "把回复按句末标点（。？！~…）切成多条消息依次发出，模拟真人聊天节奏",
+      "default": true
+    },
+    "reply_splitting_max_segments": {
+      "type": "integer",
+      "title": "分段最大条数",
+      "description": "单次回复最多拆分为几条消息，超出部分按字符长度均匀合并（留空则继承全局配置）",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "reply_splitting_min_split_chars": {
+      "type": "integer",
+      "title": "最小分段字符数",
+      "description": "全文低于该字符数时不分段，整条发出（留空则继承全局配置）",
+      "minimum": 1
+    },
+    "reply_splitting_max_split_chars": {
+      "type": "integer",
+      "title": "最大分段字符数",
+      "description": "全文达到该字符数时不分段，整条发出（长解释性文本切条反而割裂阅读）；0 = 不设上限，留空则继承全局配置",
+      "minimum": 0
+    },
+    "reply_splitting_interval_per_char_ms": {
+      "type": "integer",
+      "title": "每字符间隔 (ms)",
+      "description": "段间停顿与段字数成正比：间隔 = 字数 × 该值（ms）。留空则继承全局配置",
+      "minimum": 0,
+      "ui:unit": "ms"
+    },
+    "reply_splitting_interval_max_ms": {
+      "type": "integer",
+      "title": "最大间隔 (ms)",
+      "description": "段间停顿封顶值；段过长导致基准间隔超过该值时，在 1s~该值 内随机一个（默认 2000=2s）",
+      "minimum": 1,
+      "ui:unit": "ms"
+    },
+    "reply_splitting_pattern": {
+      "type": "string",
+      "title": "分段正则",
+      "description": "自定义切分正则（高级选项，留空则继承全局配置，默认为官方正则）",
+      "ui:placeholder": "留空即继承全局配置"
+    }
+  },
+  "ui:order": [
+    "base_url",
+    "cdn_base_url",
+    "route_tag",
+    "bot_agent",
+    "ilink_app_id",
+    "client_version",
+    "long_poll_timeout_ms",
+    "max_consecutive_failures",
+    "backoff_delay_ms",
+    "retry_delay_ms",
+    "data_dir",
+    "reply_splitting_enabled",
+    "reply_splitting_max_segments",
+    "reply_splitting_min_split_chars",
+    "reply_splitting_max_split_chars",
+    "reply_splitting_interval_per_char_ms",
+    "reply_splitting_interval_max_ms",
+    "reply_splitting_pattern"
+  ],
+  "ui:actions": [
+    {
+      "id": "login",
+      "label": "扫码登录",
+      "icon": "📱",
+      "style": "primary",
+      "description": "打开微信扫码登录页面，完成账号认证",
+      "api": {
+        "method": "POST",
+        "path": "/api/{channel_id}/auth/start"
+      },
+      "response": {
+        "type": "open_url",
+        "url_fields": ["qrcode_url", "auth_url", "url"]
+      }
+    }
+  ]
+}

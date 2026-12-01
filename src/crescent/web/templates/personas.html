@@ -1,0 +1,90 @@
+{# personas.html — 人设管理页 #}
+{% extends "base.html" %}
+{% block title %}人设 - Crescent Grimoire{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div>
+            <div><p class="eyebrow">Personas</p>
+            <h1 class="page-title">人设管理</h1></div>
+        </div>
+        <div class="page-header-right">
+            <p class="page-subtitle">管理 AI 伴侣的全局人设 — 定义角色身份和行为指令</p>
+            <div style="display:flex;gap:8px">
+                <button id="personas-refresh" class="btn btn-secondary btn-sm" type="button" title="重新查询最新数据">
+                    <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-refresh"/></svg></span>
+                    刷新
+                </button>
+                <button id="btn-new-persona" class="btn btn-primary btn-sm">
+                    <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-add"/></svg></span>
+                    新建人设
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="personas-list" class="card-grid">
+        <div class="empty-page">
+            <div class="icon-svg">
+                <svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-personas"/></svg>
+            </div>
+            <p>暂无人设，点击右上角新建</p>
+        </div>
+    </div>
+</div>
+
+{# 新建/编辑人设模态框 #}
+<div id="persona-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h2 id="persona-modal-title">新建人设</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('persona-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+            </button>
+        </div>
+
+        <div style="display:grid;gap:14px">
+            <div class="form-group">
+                <label class="form-label">人设名称 *</label>
+                <input id="persona-name" class="form-input" placeholder="如：通用助手、编程专家、温柔学姐">
+            </div>
+
+            <div class="form-group ai-generate-section">
+                <label class="form-label">
+                    <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-sparkle"/></svg></span>
+                    AI智能生成
+                </label>
+                <div style="display:flex;gap:8px;align-items:stretch">
+                    <input id="persona-ai-desc" class="form-input" style="flex:1" placeholder="例如：一个温柔耐心的学习辅导老师，擅长解释复杂概念">
+                    <button id="btn-ai-generate" class="btn btn-secondary" style="white-space:nowrap;padding:6px 14px">
+                        <span id="ai-generate-text">生成</span>
+                        <span id="ai-generate-spinner" class="hidden" style="display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.6s linear infinite;vertical-align:middle;margin-left:4px"></span>
+                    </button>
+                </div>
+                <div class="form-hint">输入简单的角色描述，AI 将自动生成完整的人设内容填充到下方正文</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">人设正文</label>
+                <textarea id="persona-content" class="form-textarea" rows="12" placeholder="在此编写人设内容...&#10;&#10;例如：&#10;你是一个专业的 AI 助手，擅长...&#10;&#10;## 行为准则&#10;- 回答简洁准确&#10;- 遇到不确定的问题会主动说明"></textarea>
+                <div class="form-hint">人设正文将作为系统提示词的一部分传递给 LLM</div>
+            </div>
+        </div>
+
+        <div class="modal-footer">
+            <button id="btn-delete-persona" class="btn btn-danger hidden" style="margin-right:auto">删除</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('persona-modal').classList.add('hidden')">取消</button>
+            <button id="btn-save-persona" class="btn btn-primary">保存</button>
+        </div>
+    </div>
+</div>
+
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/personas.js?v=14"></script>
+{% endblock %}

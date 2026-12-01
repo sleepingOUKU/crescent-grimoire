@@ -1,0 +1,250 @@
+{# system.html — 系统页：运行时监控与日志 #}
+{% extends "base.html" %}
+{% block title %}系统 - Crescent Grimoire{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div><p class="eyebrow">System</p>
+            <h1 class="page-title">系统监控</h1></div>
+        <p class="page-subtitle">运行时状态、资源使用与日志</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="overview">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-activity"/></svg></span>
+            概览
+        </button>
+        <button class="tab-btn" data-tab="tasks">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-tasks"/></svg></span>
+            任务队列
+        </button>
+        <button class="tab-btn" data-tab="llm">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-ai"/></svg></span>
+            LLM 调用
+        </button>
+        <button class="tab-btn" data-tab="logs">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-file"/></svg></span>
+            日志
+        </button>
+    </div>
+
+    {# 概览 Tab #}
+    <div id="tab-overview" class="tab-panel active">
+        <div class="stats-row">
+            <div class="stat-card accent">
+                <div id="stat-uptime" class="stat-value">—</div>
+                <div class="stat-label">运行时间</div>
+            </div>
+            <div class="stat-card">
+                <div id="stat-cpu" class="stat-value">—</div>
+                <div class="stat-label">CPU</div>
+            </div>
+            <div class="stat-card">
+                <div id="stat-memory" class="stat-value">—</div>
+                <div class="stat-label">内存</div>
+            </div>
+            <div class="stat-card">
+                <div id="stat-disk" class="stat-value">—</div>
+                <div class="stat-label">磁盘</div>
+            </div>
+            <div class="stat-card warning">
+                <div id="stat-queue-depth" class="stat-value">0</div>
+                <div class="stat-label">队列深度</div>
+            </div>
+            <div class="stat-card danger">
+                <div id="stat-queue-wait" class="stat-value">0s</div>
+                <div class="stat-label">最长等待</div>
+            </div>
+        </div>
+
+        {# LLM 调用统计 #}
+        <h3 class="section-heading">LLM 统计（今日）</h3>
+        <div class="stats-row">
+            <div class="stat-card">
+                <div id="stat-llm-calls" class="stat-value">0</div>
+                <div class="stat-label">调用次数</div>
+            </div>
+            <div class="stat-card success">
+                <div id="stat-llm-success" class="stat-value">0</div>
+                <div class="stat-label">成功率</div>
+            </div>
+            <div class="stat-card">
+                <div id="stat-llm-latency" class="stat-value">—</div>
+                <div class="stat-label">P95 首字</div>
+            </div>
+            <div class="stat-card accent">
+                <div id="stat-llm-tokens" class="stat-value">0</div>
+                <div class="stat-label">总 Token</div>
+            </div>
+            <div class="stat-card success">
+                <div id="stat-llm-cache" class="stat-value">—</div>
+                <div class="stat-label">Cache 命中率</div>
+            </div>
+            <div class="stat-card">
+                <div id="stat-llm-fallback" class="stat-value">0</div>
+                <div class="stat-label">降级次数</div>
+            </div>
+        </div>
+
+        {# LLM 按 purpose 分桶统计（今日） #}
+        <div class="divider"></div>
+        <h3 class="section-heading" style="margin-top:16px">LLM 用途分布（今日）</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>用途</th>
+                    <th>调用次数</th>
+                    <th>Prompt Token</th>
+                    <th>Cache 命中</th>
+                    <th>Cache 未命中</th>
+                    <th>Cache 命中率</th>
+                </tr>
+            </thead>
+            <tbody id="llm-purpose-tbody">
+                <tr><td colspan="6" class="empty-state">暂无 LLM 调用数据</td></tr>
+            </tbody>
+        </table>
+
+        {# 版本与更新 #}
+        <div class="divider"></div>
+        <h3 class="section-heading" style="margin-top:16px">版本与更新</h3>
+        <div class="card" id="update-card">
+            <div class="card-body">
+                <div class="toolbar" style="justify-content:space-between">
+                    <div>
+                        <span id="update-version" style="font-weight:700">版本 —</span>
+                        <span id="update-commit" class="text-muted" style="margin-left:8px"></span>
+                    </div>
+                    <div>
+                        <button id="btn-check-update" class="btn btn-secondary btn-sm">检查更新</button>
+                        <button id="btn-apply-update" class="btn btn-primary btn-sm" style="display:none">立即更新</button>
+                    </div>
+                </div>
+                <div id="update-check-result" class="text-muted" style="margin-top:8px">加载中...</div>
+                <div id="update-commits" style="margin-top:8px"></div>
+                {# 部署环境自检：解释器/uv/git/托管方式/更新目标/认证 #}
+                <div id="env-checks" style="margin-top:10px"></div>
+            </div>
+        </div>
+    </div>
+
+    {# 任务队列 Tab #}
+    <div id="tab-tasks" class="tab-panel">
+        <h3 class="section-heading">运行中的任务</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>任务 ID</th>
+                    <th>描述</th>
+                    <th>优先级</th>
+                    <th>状态</th>
+                    <th>循环轮次</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="running-tasks-tbody">
+                <tr><td colspan="6" class="empty-state">暂无运行中任务</td></tr>
+            </tbody>
+        </table>
+        <div class="divider"></div>
+        <h3 class="section-heading">排队中的任务</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>任务 ID</th>
+                    <th>描述</th>
+                    <th>优先级</th>
+                    <th>已等待</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="queued-tasks-tbody">
+                <tr><td colspan="5" class="empty-state">暂无排队任务</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    {# LLM 调用 Tab #}
+    <div id="tab-llm" class="tab-panel">
+        <div class="toolbar">
+            <span class="text-muted">按 Provider/Model 维度统计，点击「详情」查看按 purpose 分桶。</span>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>日期</th>
+                    <th>Provider</th>
+                    <th>Model</th>
+                    <th>调用次数</th>
+                    <th>成功率</th>
+                    <th>P50 首字</th>
+                    <th>P95 首字</th>
+                    <th>P50 总耗时</th>
+                    <th>P95 总耗时</th>
+                    <th>总 Token</th>
+                    <th>Cache 命中</th>
+                    <th>命中率</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="llm-stats-tbody">
+                <tr><td colspan="13" class="empty-state">暂无 LLM 调用数据</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    {# 日志 Tab #}
+    <div id="tab-logs" class="tab-panel">
+        <div class="toolbar">
+            <button id="btn-connect-logs" class="btn btn-primary btn-sm">连接</button>
+            <button id="btn-export-logs" class="btn btn-secondary btn-sm">导出</button>
+            <select id="log-export-days" class="form-select" style="width:80px">
+                <option value="1">1天</option>
+                <option value="3">3天</option>
+                <option value="7" selected>7天</option>
+            </select>
+        </div>
+        <div id="log-viewer" class="log-viewer">
+            <div class="log-line">点击“连接”按钮开始加载日志...</div>
+        </div>
+    </div>
+</div>
+
+{# LLM 用途分桶详情弹窗 #}
+<div id="llm-purpose-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h2 id="llm-purpose-modal-title">LLM 用途分布</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('llm-purpose-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div id="llm-purpose-modal-date" class="text-muted" style="margin-bottom:12px"></div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>用途</th>
+                        <th>调用次数</th>
+                        <th>Prompt Token</th>
+                        <th>Cache 命中</th>
+                        <th>Cache 未命中</th>
+                        <th>Cache 命中率</th>
+                    </tr>
+                </thead>
+                <tbody id="llm-purpose-modal-tbody">
+                    <tr><td colspan="6" class="empty-state">暂无数据</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('llm-purpose-modal').classList.add('hidden')">关闭</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/system.js?v=9"></script>
+{% endblock %}

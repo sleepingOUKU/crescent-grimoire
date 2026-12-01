@@ -1,0 +1,173 @@
+{# plugins.html — 插件页：AgentLoop 插件与审批队列 #}
+{% extends "base.html" %}
+{% block title %}插件 - Crescent Grimoire{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div><p class="eyebrow">Plugins</p>
+            <h1 class="page-title">插件管理</h1></div>
+        <p class="page-subtitle">管理 AgentLoop 中间件插件（7 个钩子点）— 扩展任务执行流程</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="plugins-list">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-puzzle"/></svg></span>
+            已安装插件
+        </button>
+        <button class="tab-btn" data-tab="approval-queue">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-zap"/></svg></span>
+            审批队列
+            <span id="approval-count" class="badge hidden" style="position:static;display:inline-block;margin-left:4px">0</span>
+        </button>
+        <button class="tab-btn" data-tab="hooks-map">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-zap"/></svg></span>
+            钩子映射
+        </button>
+    </div>
+
+    {# 已安装插件 Tab #}
+    <div id="tab-plugins-list" class="tab-panel active">
+        <div class="toolbar">
+            <div class="search-input-wrap">
+                <span class="icon icon-sm search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-search"/></svg></span>
+                <input id="plugin-search" class="search-input" placeholder="搜索插件（名称/描述/钩子）...">
+            </div>
+            <button id="btn-rescan-plugins" class="btn btn-secondary btn-sm" title="重新扫描 src/crescent/plugins/ 与 data/plugins/ 并加载新插件">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-refresh"/></svg></span>
+                重新扫描
+            </button>
+            <button id="btn-install-plugin" class="btn btn-primary btn-sm">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-add"/></svg></span>
+                安装插件
+            </button>
+        </div>
+        <div id="plugins-grid" class="card-grid">
+            <div class="empty-page">
+                <div class="icon-svg">
+                    <svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-puzzle"/></svg>
+                </div>
+                <p>暂无已安装插件</p>
+                <p style="font-size:12px;color:var(--text-muted)">插件作为 AgentLoop 中间件，在 7 个钩子点中被动瞬时执行</p>
+            </div>
+        </div>
+    </div>
+
+    {# 审批队列 Tab #}
+    <div id="tab-approval-queue" class="tab-panel">
+        <p class="tab-description">
+            危险工具调用（声明 requires_confirmation 的工具、命中 danger_rules confirm 规则、
+            或任务权限级别为 approve）会在此显示，等待人工批准后继续执行；
+            拒绝或超时（默认 120 秒）则以错误结果回灌给模型。
+        </p>
+        <div id="approval-list">
+            <div class="empty-page">
+                <div class="icon-svg">
+                    <svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-check"/></svg>
+                </div>
+                <p>审批队列为空</p>
+            </div>
+        </div>
+    </div>
+
+    {# 钩子映射 Tab #}
+    <div id="tab-hooks-map" class="tab-panel">
+        <p class="tab-description">
+            AgentLoop 中 7 个可挂载的钩子点及当前绑定的插件：
+        </p>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>钩子名称</th>
+                    <th>触发时机</th>
+                    <th>绑定的插件</th>
+                </tr>
+            </thead>
+            <tbody id="hooks-tbody">
+                <tr>
+                    <td><code>on_loop_start</code></td>
+                    <td>AgentLoop 启动时</td>
+                    <td id="hook-on_loop_start" class="hook-plugins">—</td>
+                </tr>
+                <tr>
+                    <td><code>on_llm_request</code></td>
+                    <td>调用 LLM 之前</td>
+                    <td id="hook-on_llm_request" class="hook-plugins">—</td>
+                </tr>
+                <tr>
+                    <td><code>on_llm_response</code></td>
+                    <td>LLM 返回之后</td>
+                    <td id="hook-on_llm_response" class="hook-plugins">—</td>
+                </tr>
+                <tr>
+                    <td><code>on_tool_call</code></td>
+                    <td>调用工具之前（可阻断）</td>
+                    <td id="hook-on_tool_call" class="hook-plugins">—</td>
+                </tr>
+                <tr>
+                    <td><code>on_tool_result</code></td>
+                    <td>工具返回之后</td>
+                    <td id="hook-on_tool_result" class="hook-plugins">—</td>
+                </tr>
+                <tr>
+                    <td><code>on_loop_end</code></td>
+                    <td>AgentLoop 结束时</td>
+                    <td id="hook-on_loop_end" class="hook-plugins">—</td>
+                </tr>
+                <tr>
+                    <td><code>on_task_end</code></td>
+                    <td>任务完成时</td>
+                    <td id="hook-on_task_end" class="hook-plugins">—</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{# 插件配置模态框 #}
+<div id="plugin-config-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h2 id="plugin-config-title">插件配置</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('plugin-config-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+            </button>
+        </div>
+        <div id="plugin-config-fields" class="form-group">
+            {# 动态渲染的配置字段 #}
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('plugin-config-modal').classList.add('hidden')">取消</button>
+            <button id="btn-save-plugin-config" class="btn btn-primary">保存</button>
+        </div>
+    </div>
+</div>
+
+{# 安装插件模态框 #}
+<div id="install-plugin-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h2>安装新插件</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('install-plugin-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+            </button>
+        </div>
+        <p class="tab-description">
+            以下为已发现但尚未加载的文件夹式插件（内置 <code>src/crescent/plugins/</code> 与用户 <code>data/plugins/</code>）：
+        </p>
+        <div style="padding:10px 14px;background:var(--bg-secondary);border-radius:var(--radius-sm);margin:0 16px 12px;font-size:12px;color:var(--text-secondary)">
+            💡 提示：把插件文件夹放入 <code style="background:var(--bg-input);padding:2px 6px;border-radius:4px">data/plugins/&lt;plugin_id&gt;/</code>（含 <code>plugin.py</code> 与可选 <code>plugin.json</code>），点击“重新扫描”即可运行时加载，无需重启服务。
+        </div>
+        <div id="available-plugins-list" class="card-list">
+            <div class="empty-page"><p>未检测到可安装的插件</p></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('install-plugin-modal').classList.add('hidden')">关闭</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/plugins.js?v=7"></script>
+{% endblock %}

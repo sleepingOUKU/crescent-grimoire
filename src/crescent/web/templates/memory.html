@@ -1,0 +1,176 @@
+{# memory.html — 记忆页：记忆管理 + 会话历史 #}
+{% extends "base.html" %}
+{% block title %}记忆 - Crescent Grimoire{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div><p class="eyebrow">Memory</p>
+            <h1 class="page-title">记忆管理</h1></div>
+        <p class="page-subtitle">查看和管理 AI 伴侣"记住了什么"</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="user-memories">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-brain"/></svg></span>
+            用户记忆
+        </button>
+        <button class="tab-btn" data-tab="workspace-memories">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-workspaces"/></svg></span>
+            项目记忆
+        </button>
+        <button class="tab-btn" data-tab="sessions">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-tasks"/></svg></span>
+            会话历史
+        </button>
+    </div>
+
+    {# 用户记忆 Tab #}
+    <div id="tab-user-memories" class="tab-panel active">
+        <div class="toolbar">
+            <div class="search-input-wrap">
+                <span class="icon icon-sm search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-search"/></svg></span>
+                <input id="memory-search" class="search-input" placeholder="搜索记忆...">
+            </div>
+            <select id="memory-type-filter" class="form-select" title="按类型筛选"></select>
+            <select id="memory-status-filter" class="form-select" title="按状态筛选"></select>
+            <button id="memory-refresh" class="btn btn-secondary btn-sm" type="button" title="重新查询最新数据">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-refresh"/></svg></span>
+                刷新
+            </button>
+            <button id="btn-add-memory" class="btn btn-primary btn-sm">＋ 添加记忆</button>
+        </div>
+        <div id="user-memories-list" class="card-list"></div>
+        <div id="user-pagination" class="list-pagination"></div>
+    </div>
+
+    {# 项目记忆 Tab #}
+    <div id="tab-workspace-memories" class="tab-panel">
+        <div class="toolbar">
+            <div class="search-input-wrap">
+                <span class="icon icon-sm search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-search"/></svg></span>
+                <input id="ws-memory-search" class="search-input" placeholder="搜索项目记忆...">
+            </div>
+            <select id="ws-project-filter" class="form-select" title="按项目筛选">
+                <option value="">全部项目</option>
+            </select>
+            <select id="ws-type-filter" class="form-select" title="按类型筛选"></select>
+            <select id="ws-status-filter" class="form-select" title="按状态筛选"></select>
+            <button id="ws-memory-refresh" class="btn btn-secondary btn-sm" type="button" title="重新查询最新数据">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-refresh"/></svg></span>
+                刷新
+            </button>
+            <button id="btn-add-ws-memory" class="btn btn-primary btn-sm">＋ 添加记忆</button>
+        </div>
+        <div id="workspace-memories-list" class="card-list"></div>
+        <div id="ws-pagination" class="list-pagination"></div>
+    </div>
+
+    {# 会话历史 Tab（任务级：一个历史任务一张卡片，点卡片看任务详情） #}
+    <div id="tab-sessions" class="tab-panel">
+        <div class="toolbar">
+            <select id="sessions-project-filter" class="form-select" title="按项目筛选">
+                <option value="">全部项目</option>
+            </select>
+            <select id="sessions-status-filter" class="form-select" title="按状态筛选">
+                <option value="">全部状态</option>
+                <option value="completed">已完成</option>
+                <option value="failed">失败</option>
+                <option value="cancelled">已取消</option>
+            </select>
+            <button id="sessions-refresh" class="btn btn-secondary btn-sm" type="button" title="重新查询最新数据" style="margin-left:auto">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-refresh"/></svg></span>
+                刷新
+            </button>
+        </div>
+        <div id="sessions-list" class="card-list">
+            <div class="empty-state">暂无会话记录</div>
+        </div>
+        <div id="sessions-pagination" class="list-pagination"></div>
+    </div>
+</div>
+
+{# 记忆编辑/添加模态框 #}
+<div id="memory-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h2 id="memory-modal-title">添加记忆</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('memory-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">类型</label>
+                <select id="memory-type" class="form-select">
+                    <option value="fact">事实</option>
+                    <option value="preference">偏好</option>
+                    <option value="habit">习惯</option>
+                    <option value="correction">纠正</option>
+                    <option value="relationship">关系</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">标签</label>
+                <div id="memory-tags-container" class="tag-input-wrapper"></div>
+                <input id="memory-tags-input" class="form-input" placeholder="输入标签后按回车添加" style="margin-top:6px">
+            </div>
+            <div class="form-group">
+                <label class="form-label">内容</label>
+                <textarea id="memory-value" class="form-textarea" rows="3" placeholder="记忆内容..."></textarea>
+                <div id="memory-scope-hint" class="form-hint"></div>
+            </div>
+            <div class="form-group hidden" id="memory-workspace-group">
+                <label class="form-label">归属项目</label>
+                <select id="memory-workspace" class="form-select"></select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">重要度 (1-5)</label>
+                <input id="memory-importance" type="number" class="form-input" min="1" max="5" value="3">
+            </div>
+            <div class="form-group">
+                <label class="form-label">发生时间</label>
+                <input id="memory-occurred-at" type="date" class="form-input">
+                <div class="form-hint">事件型事实填「哪天发生」；状态型（如「下班时间是 17:30」）留空。留空的事实按状态型处理</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">有效期至</label>
+                <input id="memory-valid-until" type="date" class="form-input">
+                <div class="form-hint">只在用户明确说了期限时填；到期后不再注入，并在定时结算时归档（可恢复）</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                    <input id="memory-pinned" type="checkbox" style="width:auto;margin:0">
+                    必现记忆（每轮都注入，不受检索相关性影响）
+                </label>
+                <div class="form-hint">对应「纠正」类记忆与高权重记忆的常驻待遇；数量有限，别滥用</div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('memory-modal').classList.add('hidden')">取消</button>
+            <button id="btn-save-memory" class="btn btn-primary">保存</button>
+        </div>
+    </div>
+</div>
+
+{# 任务详情模态框（点会话历史的任务卡片打开；由 app.js 的 showTaskDetail 填充） #}
+<div id="task-detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal td-modal modal-xl">
+        <div class="modal-header">
+            <h2>任务详情</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('task-detail-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg>
+                </span>
+            </button>
+        </div>
+        <div id="task-detail-body" class="td-modal-body">
+            <div class="empty-state">加载中...</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/memory.js?v=28"></script>
+{% endblock %}

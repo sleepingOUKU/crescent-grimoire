@@ -1,0 +1,136 @@
+{# workspaces.html — 工作区管理页 #}
+{% extends "base.html" %}
+{% block title %}工作区 - Crescent Grimoire{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div>
+            <div><p class="eyebrow">Workspaces</p>
+            <h1 class="page-title">工作区管理</h1></div>
+        </div>
+        <div class="page-header-right">
+            <p class="page-subtitle">管理 AI 伴侣的独立上下文域 — 主题隔离、会话分组</p>
+            <div style="display:flex;gap:8px">
+                <button id="workspaces-refresh" class="btn btn-secondary btn-sm" type="button" title="重新查询最新数据">
+                    <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-refresh"/></svg></span>
+                    刷新
+                </button>
+                <button id="btn-new-workspace" class="btn btn-primary btn-sm">
+                    <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-add"/></svg></span>
+                    新建工作区
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="workspaces-grid" class="card-grid">
+        <div class="empty-page">
+            <div class="icon-svg">
+                <svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-workspaces"/></svg>
+            </div>
+            <p>暂无工作区，点击右上角新建</p>
+        </div>
+    </div>
+</div>
+
+{# 新建/编辑工作区模态框 #}
+<div id="workspace-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h2 id="workspace-modal-title">新建工作区</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('workspace-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+            </button>
+        </div>
+
+        <div style="display:grid;gap:14px">
+            <div class="form-group">
+                <label class="form-label">名称 *</label>
+                <input id="ws-name" class="form-input" placeholder="如：编程专家、生活助手">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">描述</label>
+                <textarea id="ws-description" class="form-textarea" rows="3" placeholder="工作区的用途和范围描述..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">人设</label>
+                <select id="ws-persona" class="form-select">
+                    <option value="">跟随全局</option>
+                </select>
+                <div class="form-hint">选择专属人设后完全替代全局人设；不选则用全局默认人设</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">电脑能力权限级别</label>
+                <select id="ws-permission-level" class="form-select"></select>
+                <div class="form-hint">local：仅文件/网络类工具且路径限工作区目录；approve：全部工具但危险操作需 Web 审批（仅非系统工作区可选）；full：全部工具与路径不受限</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">上下文压缩方案</label>
+                <select id="ws-compression-mode" class="form-select">
+                    <option value="task">task — 任务粒度（按 loop 折叠，过程型概况）</option>
+                    <option value="chat">chat — 轮粒度（按 Round 折叠，陪伴型概况）</option>
+                </select>
+                <div class="form-hint">决定此工作区新任务的上下文压缩策略：task 适合工具密集的长任务；chat 适合 IM 闲聊（最近若干轮逐字保留 + 陪伴型概况）。系统工作区由内置约定固定，不可修改。</div>
+            </div>
+
+            <div class="form-group" id="ws-user-memory-visible-group">
+                <div style="display:flex;align-items:center;gap:10px">
+                    <label class="toggle">
+                        <input id="ws-user-memory-visible" type="checkbox">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span style="font-size:13px;color:var(--text-secondary)">可见用户级（全局）记忆</span>
+                </div>
+                <div class="form-hint">开启后本工作区可注入 / 检索 / 写入全局记忆；关闭则记忆只在本工作区可见——记忆增删改与自动提取都落在工作区级。系统工作区恒为开启且不可修改。</div>
+            </div>
+
+            <div class="form-group" style="border-top:1px solid var(--border);padding-top:14px;margin-top:4px">
+                <label class="form-label">系统提示词叠加</label>
+                <textarea id="ws-prompt-overlay" class="form-textarea" rows="4" placeholder="在此工作区中叠加到人设之后的提示词..."></textarea>
+                <div class="form-hint">叠加在人设之后，仅在此工作区生效</div>
+            </div>
+
+            <div class="form-row" style="display:grid;grid-template-columns:1fr;gap:12px">
+                <div class="form-group">
+                    <label class="form-label">绑定技能 (从技能列表选择)</label>
+                    <div id="ws-skill-bindings-chips" class="tag-input-wrapper"></div>
+                    <select id="ws-skill-bindings-select" class="form-select" style="margin-top:6px">
+                        <option value="">＋ 选择要绑定的技能...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">工具黑名单 (选中的工具在本工作区不可用，空=不限制)</label>
+                    <div id="ws-tool-bindings-chips" class="tag-input-wrapper"></div>
+                    <select id="ws-tool-bindings-select" class="form-select" style="margin-top:6px">
+                        <option value="">＋ 选择要限制的工具...</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group" style="display:flex;align-items:center;gap:10px">
+                <label class="toggle">
+                    <input id="ws-is-default" type="checkbox">
+                    <span class="toggle-slider"></span>
+                </label>
+                <span style="font-size:13px;color:var(--text-secondary)">设为默认工作区</span>
+            </div>
+        </div>
+
+        <div class="modal-footer">
+            <button id="btn-delete-workspace" class="btn btn-danger hidden" style="margin-right:auto">删除</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('workspace-modal').classList.add('hidden')">取消</button>
+            <button id="btn-save-workspace" class="btn btn-primary">保存</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/workspaces.js?v=16"></script>
+{% endblock %}

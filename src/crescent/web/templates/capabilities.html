@@ -1,0 +1,399 @@
+{# capabilities.html — 能力页：Skill 与 Tool 管理 #}
+{% extends "base.html" %}
+{% block title %}能力 - Crescent Grimoire{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div><p class="eyebrow">Capabilities</p>
+            <h1 class="page-title">能力管理</h1></div>
+        <p class="page-subtitle">管理 AI 伴侣"会什么" — 技能（行为指南文档）与工具（可执行函数）</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="skills">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-book"/></svg></span>
+            技能
+        </button>
+        <button class="tab-btn" data-tab="tools">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-wrench"/></svg></span>
+            工具
+        </button>
+        <button class="tab-btn" data-tab="mcp">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-puzzle"/></svg></span>
+            MCP 服务
+        </button>
+    </div>
+
+    {# 技能 Tab #}
+    <div id="tab-skills" class="tab-panel active">
+        <div class="toolbar">
+            <div class="search-input-wrap">
+                <span class="icon icon-sm search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-search"/></svg></span>
+                <input id="skill-search" class="search-input" placeholder="搜索技能...">
+            </div>
+            <button class="filter-chip active" data-trigger="all">全部</button>
+            <button class="filter-chip" data-trigger="user_command">用户指令</button>
+            <button class="filter-chip" data-trigger="scheduled">定时触发</button>
+            <button class="filter-chip" data-trigger="event">事件触发</button>
+            <button id="btn-create-skill" class="btn btn-primary btn-sm">＋ 新建技能</button>
+            <button id="btn-import-skill" class="btn btn-secondary btn-sm">
+                <span class="icon icon-xs" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-import"/></svg></span>
+                导入
+            </button>
+            <button id="skills-refresh" class="btn btn-secondary btn-sm" type="button" title="重新查询最新数据">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-refresh"/></svg></span>
+                刷新
+            </button>
+        </div>
+        <div id="skills-grid" class="card-grid">
+            <div class="empty-page">
+                <div class="icon-svg">
+                    <svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-book"/></svg>
+                </div>
+                <p>暂无技能，点击右上角"AI 生成"创建</p>
+            </div>
+        </div>
+    </div>
+
+    {# MCP 服务 Tab #}
+    <div id="tab-mcp" class="tab-panel">
+        <div class="toolbar">
+            <div style="margin-right:auto;display:flex;align-items:center;gap:10px">
+                <span id="mcp-status-badge" class="status-chip">未加载</span>
+                <span id="mcp-stats" style="font-size:12px;color:var(--text-secondary)"></span>
+                <label class="toggle" title="MCP 总开关（对应 config.mcp.enabled），停用即断开全部连接" style="margin-left:6px">
+                    <input id="mcp-global-enabled" type="checkbox" onchange="toggleMcpGlobal(this)">
+                    <span class="toggle-slider"></span>
+                </label>
+                <span style="font-size:12px;color:var(--text-secondary)">启用 MCP</span>
+            </div>
+            <button id="mcp-refresh" class="btn btn-secondary btn-sm" type="button" title="重新查询 MCP 连接与服务器列表">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-refresh"/></svg></span>
+                刷新
+            </button>
+            <button id="btn-add-mcp" class="btn btn-primary btn-sm">＋ 添加服务器</button>
+        </div>
+        <div id="mcp-servers-grid" class="card-grid">
+            <div class="empty-page">
+                <div class="icon-svg">
+                    <svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-puzzle"/></svg>
+                </div>
+                <p>暂无 MCP 服务器，点击“添加服务器”配置</p>
+            </div>
+        </div>
+    </div>
+
+    {# 工具 Tab #}
+    <div id="tab-tools" class="tab-panel">
+        <div class="toolbar">
+            <div class="search-input-wrap">
+                <span class="icon icon-sm search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-search"/></svg></span>
+                <input id="tool-search" class="search-input" placeholder="搜索工具...">
+            </div>
+            <button class="filter-chip active" data-category="all">全部</button>
+            <button class="filter-chip" data-category="file">文件</button>
+            <button class="filter-chip" data-category="command">命令</button>
+            <button class="filter-chip" data-category="web">网络</button>
+            <button class="filter-chip" data-category="media">媒体</button>
+            <button class="filter-chip" data-category="iot">IoT</button>
+            <button id="tools-refresh" class="btn btn-secondary btn-sm" type="button" title="重新查询最新数据">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-refresh"/></svg></span>
+                刷新
+            </button>
+        </div>
+        {# 当前平台信息 #}
+        <div id="platform-info" style="display:flex;align-items:center;gap:8px;margin-bottom:16px;padding:10px 14px;background:var(--bg-secondary);border-radius:8px;font-size:13px">
+            <span style="color:var(--text-secondary)">当前平台:</span>
+            <span id="current-platform-badge" style="font-weight:600;color:var(--primary);background:var(--bg-primary);padding:2px 10px;border-radius:4px;border:1px solid var(--border)">—</span>
+            <span id="platform-stats" style="margin-left:auto;color:var(--text-secondary);font-size:12px"></span>
+        </div>
+        {# 支持的 工具 区域 #}
+        <div id="supported-section">
+            <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;color:var(--text-primary);display:flex;align-items:center;gap:6px">
+                <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#2ecc71"></span>
+                当前平台支持 <span id="supported-count" style="font-size:12px;font-weight:400;color:var(--text-secondary)"></span>
+            </h3>
+            <div id="tools-supported-grid" class="card-grid">
+                <div class="empty-page"><p>加载中...</p></div>
+            </div>
+        </div>
+        {# 不支持的 工具 区域 #}
+        <div id="unsupported-section" style="margin-top:24px">
+            <h3 style="font-size:14px;font-weight:600;margin-bottom:12px;color:var(--text-secondary);display:flex;align-items:center;gap:6px">
+                <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--text-tertiary,#aaa)"></span>
+                当前平台不支持 <span id="unsupported-count" style="font-size:12px;font-weight:400;color:var(--text-secondary)"></span>
+            </h3>
+            <div id="tools-unsupported-grid" class="card-grid" style="opacity:0.7">
+            </div>
+        </div>
+    </div>
+</div>
+
+{# 技能详情模态框 #}
+<div id="skill-detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h2 id="skill-detail-title"></h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('skill-detail-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+            </button>
+        </div>
+        <div id="skill-detail-tags" style="margin-bottom:12px"></div>
+        <div id="skill-detail-content" class="md-content markdown-body"></div>
+        <div class="modal-footer">
+            <button class="btn btn-danger btn-sm" id="btn-delete-skill" style="margin-right:auto">删除</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('skill-detail-modal').classList.add('hidden')">关闭</button>
+        </div>
+    </div>
+</div>
+
+{# 系统工具列表模态框 #}
+<div id="system-tools-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h2>系统工具列表</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="closeSystemToolssModal()">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+            </button>
+        </div>
+        <div style="padding:8px 16px;color:var(--text-secondary);font-size:12px">
+            点击工具名可复制到剪贴板，用于修改 required_tools
+        </div>
+        <div id="system-tools-list" style="max-height:400px;overflow-y:auto"></div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeSystemToolssModal()">关闭</button>
+        </div>
+    </div>
+</div>
+
+{# 新建技能模态框 #}
+<div id="skill-create-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h2>新建技能</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('skill-create-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+            </button>
+        </div>
+        <div class="form-grid" style="display:grid;gap:12px">
+            {# AI 生成面板（仅新建模式显示） #}
+            <div id="skill-gen-panel" style="margin:0 -13px;padding:10px 12px;border:1px dashed var(--border);border-radius:8px;background:var(--bg-secondary)">
+                <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;margin-bottom:8px">
+                    <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-sparkle"/></svg></span>
+                    AI 生成：描述想要的技能，自动生成标题、标签、适用范围与技能内容
+                </label>
+                <div style="display:flex;gap:8px;align-items:stretch">
+                    <textarea id="skill-gen-desc" class="form-textarea" rows="2" style="flex:1" placeholder="例如：每周五下午 3 点提醒我提交周报"></textarea>
+                    <button id="btn-generate-skill" class="btn btn-primary btn-sm" style="align-self:center;white-space:nowrap">生成</button>
+                </div>
+            </div>
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div class="form-group">
+                    <label>名称 (英文ID) *</label>
+                    <input id="skill-form-name" class="form-input" placeholder="e.g. code-analyzer" required>
+                </div>
+                <div class="form-group">
+                    <label>标题</label>
+                    <input id="skill-form-title" class="form-input" placeholder="e.g. 代码分析助手">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>描述</label>
+                <input id="skill-form-desc" class="form-input" placeholder="简要描述该技能的用途">
+            </div>
+            <div class="form-group">
+                <label>标签 (输入后按回车添加)</label>
+                <div id="skill-form-tags" class="tag-input-wrapper"></div>
+                <input id="skill-form-tags-input" class="form-input" placeholder="code" style="margin-top:6px">
+            </div>
+            <details class="skill-advanced-toggle">
+                <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--text-secondary);padding:8px 0;user-select:none;display:flex;align-items:center;gap:6px">
+                    <span class="skill-advanced-arrow" style="display:inline-block;transition:transform 0.2s;font-size:10px">▶</span>
+                    高级选项（触发方式、适用任务、依赖工具、元数据）
+                </summary>
+                <div style="padding:8px 0;display:grid;gap:12px">
+            <div class="form-group">
+                <label>触发方式 (可多选)</label>
+                <div id="skill-form-triggers" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="skill-trigger" value="user_command" checked> 用户指令
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="skill-trigger" value="scheduled"> 定时触发
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="skill-trigger" value="event"> 事件触发
+                    </label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>适用任务 (输入后按回车添加)</label>
+                <div id="skill-form-tasks" class="tag-input-wrapper"></div>
+                <input id="skill-form-tasks-input" class="form-input" placeholder="分析代码" style="margin-top:6px">
+            </div>
+            <div class="form-group">
+                <label>依赖工具 (required_tools，从系统工具列表选择，红色表示系统不支持)</label>
+                <div id="skill-form-required-tools" class="tag-input-wrapper"></div>
+                <select id="skill-form-tools-select" class="form-select" style="margin-top:6px">
+                    <option value="">＋ 选择要添加的工具...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>元数据 (metadata, JSON 格式)</label>
+                <textarea id="skill-form-metadata" class="form-textarea" rows="2" placeholder='{"author": "team", "category": "dev"}'></textarea>
+            </div>
+                </div>
+            </details>
+            <div class="form-group">
+                <label>技能内容 (Markdown)</label>
+                <textarea id="skill-form-content" class="form-textarea" rows="8" placeholder="# 技能名称&#10;&#10;当用户请求...时，按以下步骤执行：&#10;&#10;## 第一步&#10;..."></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('skill-create-modal').classList.add('hidden')">取消</button>
+            <button id="btn-save-skill" class="btn btn-primary">创建</button>
+        </div>
+    </div>
+</div>
+
+{# 导入技能模态框 #}
+<div id="skill-import-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h2>导入技能</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('skill-import-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+            </button>
+        </div>
+        <div class="form-group">
+            <label>选择 SKILL.md 文件</label>
+            <div id="file-drop-zone" class="file-drop-zone">
+                <div class="file-drop-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-file"/></svg>
+                </div>
+                <p>拖放 .md 文件到此处，或点击选择</p>
+                <input id="skill-import-file" type="file" accept=".md" style="display:none">
+            </div>
+            <div id="import-file-info" style="margin-top:8px;font-size:12px;color:var(--text-secondary)"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('skill-import-modal').classList.add('hidden')">取消</button>
+            <button id="btn-do-import" class="btn btn-primary" disabled>导入</button>
+        </div>
+    </div>
+</div>
+
+{# 添加 / 编辑 MCP 服务器模态框 #}
+<div id="mcp-add-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h2 id="mcp-modal-title">添加 MCP 服务器</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('mcp-add-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+            </button>
+        </div>
+        <div class="form-grid" style="display:grid;gap:12px">
+            {# JSON 快速导入面板：粘贴 mcpServers 配置解析填充表单 #}
+            <div style="margin:0 -13px;padding:10px 12px;border:1px dashed var(--border);border-radius:8px;background:var(--bg-secondary)">
+                <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;margin-bottom:8px">
+                    <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-import"/></svg></span>
+                    从 JSON 导入：粘贴 MCP 配置（如 {"mcpServers": {...}}），自动填充下方表单
+                </label>
+                <textarea id="mcp-import-json" class="form-textarea" rows="5" style="font-family:var(--font-mono, monospace);font-size:12px" placeholder='{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/dir"],
+      "env": {"NODE_ENV": "production"}
+    }
+  }
+}'></textarea>
+                <div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px">
+                    <button id="btn-parse-mcp-json" class="btn btn-primary btn-sm" style="white-space:nowrap">解析并填充</button>
+                    <div id="mcp-import-hint" style="flex:1;font-size:12px;line-height:1.8;word-break:break-all"></div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>服务器名称 *</label>
+                <input id="mcp-form-name" class="form-input" placeholder="e.g. scrapingbee" required>
+            </div>
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div class="form-group">
+                    <label>传输方式</label>
+                    <select id="mcp-form-transport" class="form-select" onchange="toggleMcpTransportFields()">
+                        <option value="streamable-http">streamable-http (远程)</option>
+                        <option value="stdio">stdio (本地进程)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>超时 (秒)</label>
+                    <input id="mcp-form-timeout" type="number" class="form-input" value="30" min="5" max="300">
+                </div>
+            </div>
+            <div id="mcp-http-fields">
+                <div class="form-group">
+                    <label>URL *</label>
+                    <input id="mcp-form-url" class="form-input" placeholder="https://mcp.example.com/mcp">
+                </div>
+                <div class="form-group">
+                    <label>Headers (JSON 格式)</label>
+                    <textarea id="mcp-form-headers" class="form-textarea" rows="2" placeholder='{"Authorization": "Bearer ${API_KEY}"}'></textarea>
+                </div>
+            </div>
+            <div id="mcp-stdio-fields" style="display:none">
+                <div class="form-group">
+                    <label>命令 *</label>
+                    <input id="mcp-form-command" class="form-input" placeholder="python">
+                </div>
+                <div class="form-group">
+                    <label>参数 (逗号分隔，或 JSON 数组)</label>
+                    <input id="mcp-form-args" class="form-input" placeholder="-m, mcp_server">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>环境变量 env (JSON 格式，stdio 传输时注入子进程)</label>
+                <textarea id="mcp-form-env" class="form-textarea" rows="2" style="font-family:var(--font-mono, monospace);font-size:12px" placeholder='{"API_KEY": "xxx"}'></textarea>
+            </div>
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input id="mcp-form-enabled" type="checkbox" checked>
+                    启用该服务器（停用后配置保留，但不会连接，工具也不可用）
+                </label>
+            </div>
+            <div id="mcp-test-result" class="hidden" style="font-size:12px;border-radius:var(--radius-sm);padding:8px 10px;line-height:1.6"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('mcp-add-modal').classList.add('hidden')">取消</button>
+            <button id="btn-test-mcp" class="btn btn-secondary">测试连接</button>
+            <button id="btn-save-mcp" class="btn btn-primary">添加</button>
+        </div>
+    </div>
+</div>
+
+{# 工具测试模态框 #}
+<div id="tool-test-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h2 id="tool-test-title">测试工具</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('tool-test-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg></span>
+            </button>
+        </div>
+        <div id="tool-test-form" style="padding:0 0 12px 0"></div>
+        <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:6px">测试结果</div>
+        <div id="tool-test-result" style="min-height:60px;padding:8px;border-radius:6px;border:1px solid var(--border);font-size:12px;color:var(--text-secondary);overflow:auto">点击「执行测试」查看返回结果</div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('tool-test-modal').classList.add('hidden')">关闭</button>
+            <button id="btn-execute-test" class="btn btn-primary" onclick="executeToolTest()">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-play"/></svg></span>
+                执行测试
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/capabilities.js?v=25"></script>
+{% endblock %}

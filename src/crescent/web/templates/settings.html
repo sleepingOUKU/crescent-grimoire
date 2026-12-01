@@ -1,0 +1,569 @@
+{# settings.html — 设置页：系统配置管理 #}
+{% extends "base.html" %}
+{% block title %}设置 - Crescent Grimoire{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div><p class="eyebrow">Settings</p>
+            <h1 class="page-title">系统设置</h1></div>
+        <p class="page-subtitle">配置 LLM 引擎、安全策略等全局参数</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="models-config">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-ai"/></svg></span>
+            模型配置
+        </button>
+        <button class="tab-btn" data-tab="llm-routing">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-target"/></svg></span>
+            用途路由
+        </button>
+        <button class="tab-btn" data-tab="search">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-globe"/></svg></span>
+            搜索配置
+        </button>
+        <button class="tab-btn" data-tab="auth">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-shield"/></svg></span>
+            认证与安全
+        </button>
+        <button class="tab-btn" data-tab="compression">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-database"/></svg></span>
+            上下文压缩
+        </button>
+        <button class="tab-btn" data-tab="proactive">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-clock"/></svg></span>
+            主动聊天
+        </button>
+        <button class="tab-btn" data-tab="reply-split">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-sparkle"/></svg></span>
+            回复分段
+        </button>
+        <button class="tab-btn" data-tab="advanced">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-code"/></svg></span>
+            高级
+        </button>
+    </div>
+
+    {# 认证与安全 Tab #}
+    <div id="tab-auth" class="tab-panel settings-layout">
+        <div class="settings-sidebar">
+            <nav class="settings-nav">
+                <button class="settings-nav-item active" data-section="auth-login">登录鉴权</button>
+                <button class="settings-nav-item" data-section="auth-account">账户安全</button>
+            </nav>
+        </div>
+        <div class="settings-content">
+        <div class="card settings-section" id="auth-login" style="max-width:720px">
+            <div class="card-header">
+                <span class="card-title">登录鉴权</span>
+                <span style="font-size:12px;color:var(--text-secondary);margin-left:8px">控制 Web 端是否要求登录</span>
+            </div>
+            <div class="card-body">
+                <div class="form-group" style="display:flex;align-items:center;gap:10px">
+                    <label class="toggle">
+                        <input id="auth-enabled" type="checkbox">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <label class="form-label" for="auth-enabled" style="margin:0">启用登录鉴权</label>
+                </div>
+                <p style="font-size:12px;color:var(--text-muted);margin:8px 0 12px">
+                    开启后访问 /api/* 接口必须携带 Bearer Token，页面会自动跳转登录页；关闭后无需登录。保存后立即生效。
+                </p>
+                <button id="btn-save-auth" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+        <div class="card settings-section" id="auth-account" style="max-width:720px;margin-top:16px">
+            <div class="card-header">
+                <span class="card-title">账户安全</span>
+                <span style="font-size:12px;color:var(--text-secondary);margin-left:8px">修改登录密码</span>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label class="form-label">当前用户名</label>
+                    <input id="auth-username" class="form-input" type="text" readonly>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">原密码</label>
+                    <div class="password-wrap">
+                        <input id="auth-old-password" class="form-input" type="password" placeholder="输入当前密码">
+                        <button type="button" class="password-toggle" aria-label="显示密码" tabindex="-1">
+                            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">新密码</label>
+                    <div class="password-wrap">
+                        <input id="auth-new-password" class="form-input" type="password" placeholder="至少 6 个字符">
+                        <button type="button" class="password-toggle" aria-label="显示密码" tabindex="-1">
+                            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">确认新密码</label>
+                    <div class="password-wrap">
+                        <input id="auth-confirm-password" class="form-input" type="password" placeholder="再次输入新密码">
+                        <button type="button" class="password-toggle" aria-label="显示密码" tabindex="-1">
+                            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <button id="btn-change-password" class="btn btn-primary">修改密码</button>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    {# 模型配置 Tab — 以 Provider 为容器的层级结构 #}
+    <div id="tab-models-config" class="tab-panel active">
+
+        <div id="provider-model-container" style="max-width:900px">
+            <div class="empty-state">暂无 Provider，点击下方按钮添加</div>
+        </div>
+
+        <div style="max-width:900px;display:flex;align-items:center;justify-content:space-between;margin-top:16px">
+            <button id="btn-add-provider" class="btn btn-secondary btn-sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                新增 Provider
+            </button>
+            <div id="provider-model-stats" style="font-size:12px;color:var(--text-muted)"></div>
+        </div>
+    </div>
+
+    {# 用途路由 Tab #}
+    <div id="tab-llm-routing" class="tab-panel">
+        <div class="card" style="max-width:780px">
+            <div class="card-header">
+                <span class="card-title">用途路由表</span>
+                <span style="font-size:12px;color:var(--text-secondary);margin-left:8px">将不同用途路由到指定模型（支持降级列表）</span>
+            </div>
+            <div class="card-body">
+                <div id="routing-table">
+                    <div class="empty-state">暂无路由配置</div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <button id="btn-save-routing" class="btn btn-primary">保存路由</button>
+            </div>
+        </div>
+    </div>
+
+    {# 上下文压缩 Tab #}
+    <div id="tab-compression" class="tab-panel">
+        <div class="card" style="max-width:720px">
+            <div class="card-header">
+                <span class="card-title">压缩配置（Task / Chat 双模）</span>
+                <span style="font-size:12px;color:var(--text-secondary);margin-left:8px">按工作区的「压缩方案」生效，两种模式共用同一套折叠阶梯</span>
+            </div>
+            <div class="card-body">
+                <h4 style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text)">公共（两种模式共享）</h4>
+                <div class="form-group">
+                    <label class="form-label">上下文预算覆盖（Token）</label>
+                    <input id="sync-token-threshold" class="form-input" type="text" placeholder="留空 = 按模型 context_window">
+                    <div class="form-hint">默认读取「模型配置」中当前 agent_loop 模型的 context_window（未配则 100000）；仅在需要人为压低预算时填写</div>
+                    <div class="form-hint" id="sync-budget-effective" style="color:var(--text)"></div>
+                </div>
+                <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="form-group">
+                        <label class="form-label">折叠触发比例</label>
+                        <input id="compress-trigger-ratio" class="form-input" type="number" step="0.05" min="0.5" max="0.95" value="0.85">
+                        <div class="form-hint">上一轮真实 prompt_tokens 超「预算 × 此值」即触发折叠</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">保护轮次下限</label>
+                        <input id="keep-min-loops" class="form-input" type="number" value="5">
+                        <div class="form-hint">尾部受保护的活轮次数：Task 模式＝不参与折叠的最少轮数；Chat 模式＝跨任务回溯的 loop 硬下限</div>
+                    </div>
+                </div>
+                <div class="divider"></div>
+                <h4 style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text)">Task 模式（过程型）</h4>
+                <div class="form-group">
+                    <label class="form-label">折叠目标比例</label>
+                    <input id="compress-target-ratio" class="form-input" type="number" step="0.05" min="0.05" max="0.9" value="0.15">
+                    <div class="form-hint">Task 侧折叠目标线；与触发比例构成滞回，避免每轮反复折叠。当前任务轮次与保护轮次永不折叠，达不成目标时以保护轮次为准（Chat 侧另有独立目标线）</div>
+                </div>
+                <div class="divider"></div>
+                <h4 style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text)">Chat 模式（陪伴连续性）</h4>
+                <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="form-group">
+                        <label class="form-label">分轮间隔（分钟）</label>
+                        <input id="chat-round-gap-minutes" class="form-input" type="number" value="30">
+                        <div class="form-hint">相邻任务「尾-起」间隔超此值即分属两轮（Round）</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">单轮最多任务数</label>
+                        <input id="chat-round-max-tasks" class="form-input" type="number" value="10">
+                        <div class="form-hint">一个 Round 顶格即封口，避免连续聊天撑成无界大轮（封口即冻结，历史不重算）</div>
+                    </div>
+                </div>
+                <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="form-group">
+                        <label class="form-label">重任务判定轮数</label>
+                        <input id="chat-heavy-loops" class="form-input" type="number" value="3">
+                        <div class="form-hint">任务 loop 数 ≥ 此值算重任务：折叠粒度细到 loop，概况走过程型 prompt；否则按整轮折成陪伴型概况</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Chat 折叠目标比例</label>
+                        <input id="chat-fold-target-ratio" class="form-input" type="number" step="0.05" min="0.05" max="0.9" value="0.15">
+                        <div class="form-hint">Chat 侧折叠目标线，独立于 Task 的折叠目标比例</div>
+                    </div>
+                </div>
+                <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="form-group">
+                        <label class="form-label">近端窗口保底轮数</label>
+                        <input id="chat-keep-recent-rounds" class="form-input" type="number" value="10">
+                        <div class="form-hint">最近多少个已封口 Round 原文逐字保留（与下面的 token 上限取先到者，至少保 1 个完整 Round）</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">近端窗口保底 Token</label>
+                        <input id="chat-keep-recent-tokens" class="form-input" type="number" value="20000">
+                        <div class="form-hint">近端逐字窗的 token 上限；保护窗另含最后一个未闭合 Round 与上面的保护轮次下限</div>
+                    </div>
+                </div>
+                <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+                    <div class="form-group">
+                        <label class="form-label">历史记忆条数</label>
+                        <input id="chat-memory-recent-n" class="form-input" type="number" value="5">
+                        <div class="form-hint">来源已滑出上下文的最近 N 条（不补位）</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">相关记忆条数</label>
+                        <input id="chat-memory-related-n" class="form-input" type="number" value="5">
+                        <div class="form-hint">每个任务按输入重算，且排除已占用的历史记忆</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">溯源扫描深度</label>
+                        <input id="chat-memory-scan-depth" class="form-input" type="number" value="50">
+                        <div class="form-hint">历史记忆向回扫描的条目上限</div>
+                    </div>
+                </div>
+                <button id="btn-save-compression" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+
+    {# 主动聊天 Tab #}
+    <div id="tab-proactive" class="tab-panel settings-layout">
+        <div class="settings-sidebar">
+            <nav class="settings-nav">
+                <button class="settings-nav-item active" data-section="pro-scenes">启用与场景</button>
+                <button class="settings-nav-item" data-section="pro-frequency">频率控制</button>
+                <button class="settings-nav-item" data-section="pro-quiet">免打扰时段</button>
+            </nav>
+        </div>
+        <div class="settings-content">
+        <div class="card" style="max-width:720px">
+            <div class="card-header">
+                <span class="card-title">主动聊天配置</span>
+                <span style="font-size:12px;color:var(--text-secondary);margin-left:8px">AI 主动发起对话的设置</span>
+            </div>
+            <div class="card-body">
+                <div class="settings-section" id="pro-scenes">
+                <div class="form-group">
+                    <label class="form-label">启用主动聊天</label>
+                    <label class="toggle">
+                        <input id="proactive-enabled" type="checkbox">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">启用的场景</label>
+                    <label class="checkbox-label">
+                        <input id="proactive-scene-schedule" type="checkbox" value="schedule_reminder" checked>
+                        <span>日程/任务提醒（提前提醒、触发与完成通知）</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input id="proactive-scene-follow" type="checkbox" value="conversation_follow" checked>
+                        <span>对话延续（跟进未完成话题）</span>
+                    </label>
+                    <div class="form-hint">对话延续保护：若上一条延续消息用户未回复，将按「最小消息间隔」指数后退（如 60→120→240 分钟）；连续 3 次无回复后停止延续，直到用户回复自动恢复。日常关怀类问候已并入日程系统的定时任务（早安/晚安预设）</div>
+                </div>
+                </div>
+                <div class="divider"></div>
+                <h4 class="settings-section" id="pro-frequency" style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text)">频率控制</h4>
+                <div class="form-group">
+                    <label class="form-label">评估间隔（分钟）</label>
+                    <input id="proactive-evaluation-interval" class="form-input" type="number" value="30" min="5" max="1440">
+                    <div class="form-hint">系统每隔多少分钟评估一次是否应该主动发起对话</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">最小消息间隔（分钟）</label>
+                    <input id="proactive-min-interval" class="form-input" type="number" value="60" min="10" max="1440">
+                    <div class="form-hint">两条主动消息之间的最小间隔时间；延续消息未获回复时以此为基础指数后退</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">每日最大延续消息数</label>
+                    <input id="proactive-max-daily" class="form-input" type="number" value="8" min="1" max="20">
+                    <div class="form-hint">仅限制「对话延续」场景的每日消息数；日程/任务提醒不受此限制</div>
+                </div>
+                <div class="divider"></div>
+                <h4 class="settings-section" id="pro-quiet" style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text)">免打扰时段</h4>
+                <div class="form-row" style="grid-template-columns:1fr 1fr">
+                    <div class="form-group">
+                        <label class="form-label">开始时间</label>
+                        <input id="proactive-quiet-start" class="form-input" type="time" value="23:00">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">结束时间</label>
+                        <input id="proactive-quiet-end" class="form-input" type="time" value="08:00">
+                    </div>
+                </div>
+                <button id="btn-save-proactive" class="btn btn-primary">保存</button>
+                <button id="btn-test-proactive" class="btn btn-secondary" style="margin-left:8px">手动触发一次评估</button>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    {# 回复分段 Tab（全局默认；渠道级覆盖在渠道页配置） #}
+    <div id="tab-reply-split" class="tab-panel">
+        <div class="card" style="max-width:720px">
+            <div class="card-header">
+                <span class="card-title">回复分段全局默认</span>
+                <span style="font-size:12px;color:var(--text-secondary);margin-left:8px">把回复按句末标点切成多条消息依次发出，模拟真人聊天节奏</span>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label class="form-label">启用回复分段</label>
+                    <label class="toggle">
+                        <input id="reply-split-enabled" type="checkbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">切分正则</label>
+                    <input id="reply-split-pattern" class="form-input" type="text" spellcheck="false">
+                    <div class="form-hint">默认按句末标点（。？！~…）切分；非法正则会自动回退官方默认</div>
+                </div>
+                <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+                    <div class="form-group">
+                        <label class="form-label">最大分段数</label>
+                        <input id="reply-split-max-segments" class="form-input" type="number" value="4" min="1" max="10">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">最小分段字符数</label>
+                        <input id="reply-split-min-chars" class="form-input" type="number" value="30" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">最大分段字符数</label>
+                        <input id="reply-split-max-chars" class="form-input" type="number" value="200" min="0">
+                        <div class="form-hint">全文达到该长度即整条发出（长解释性文本不切条）；0 = 不设上限</div>
+                    </div>
+                </div>
+                <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="form-group">
+                        <label class="form-label">每字符间隔 (ms)</label>
+                        <input id="reply-split-interval-per-char" class="form-input" type="number" value="40" min="0">
+                        <div class="form-hint">段间停顿 = 段字数 × 该值，按字数成正比（模拟打字）</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">最大间隔 (ms)</label>
+                        <input id="reply-split-interval-max" class="form-input" type="number" value="2000" min="1">
+                        <div class="form-hint">段过长导致基准间隔超过该值时，在 1s~该值 内随机一个（默认 2000=2s）</div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">主动/定时消息也分段</label>
+                    <label class="toggle">
+                        <input id="reply-split-active" type="checkbox">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <div class="form-hint">QQ 主动消息有频控配额，默认关闭；微信无此限制</div>
+                </div>
+                <p style="font-size:12px;color:var(--text-muted);margin:8px 0 12px">
+                    此处为全局默认值；各渠道可在「渠道」页单独覆盖（留空即继承）。保存后下一条回复即生效。
+                </p>
+                <button id="btn-save-reply-split" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+
+    {# 搜索 Tab（meta 驱动的搜索源配置 + 降级链） #}
+    <div id="tab-search" class="tab-panel">
+        <div class="card" style="max-width:780px">
+            <div class="card-header">
+                <span class="card-title">搜索源与降级链</span>
+                <span style="font-size:12px;color:var(--text-secondary);margin-left:8px">web_search 按链顺序尝试，失败自动降级，连续失败触发熔断</span>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label class="form-label">降级链（按优先级排序）</label>
+                    <div id="search-chain-container"></div>
+                    <div class="form-hint">仅已启用且配置完整的搜索源参与；内置 Bing/百度无需配置，可作链尾兜底</div>
+                </div>
+                <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="form-group">
+                        <label class="form-label">默认最大结果数</label>
+                        <input id="search-max-results" class="form-input" type="number" value="5" min="1" max="50">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">超时 (秒)</label>
+                        <input id="search-timeout" class="form-input" type="number" value="10" min="1" max="60">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">搜索源配置</label>
+                    <div id="search-provider-container"></div>
+                    <div class="form-hint">连接测试基于最近一次保存的配置；表单字段由各搜索源自描述（meta）动态生成</div>
+                </div>
+                <button id="btn-save-search" class="btn btn-primary">保存搜索配置</button>
+            </div>
+        </div>
+    </div>
+
+    {# 高级 Tab（合并意图解析 / 安全与审批 / 高级设置） #}
+    <div id="tab-advanced" class="tab-panel settings-layout">
+        <div class="settings-sidebar">
+            <nav class="settings-nav">
+                <button class="settings-nav-item active" data-section="adv-intent">意图解析</button>
+                <button class="settings-nav-item" data-section="adv-computer">使用电脑能力</button>
+                <button class="settings-nav-item" data-section="adv-settings">高级设置</button>
+            </nav>
+        </div>
+        <div class="settings-content">
+        <div class="card settings-section" id="adv-intent" style="max-width:720px">
+            <div class="card-header">
+                <span class="card-title">意图解析（IntentResolver）</span>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label class="form-label">干预触发关键词（逗号分隔）</label>
+                    <input id="intervention-keywords" class="form-input" placeholder="停止, 暂停, 修改, 更改">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">LLM 意图判定采纳阈值</label>
+                    <div style="display:flex;align-items:center;gap:10px">
+                        <input id="intent-threshold" class="form-range" type="range" min="0" max="1" step="0.05" value="0.7">
+                        <span class="range-value" id="intent-threshold-value">0.7</span>
+                    </div>
+                    <div class="form-hint">LLM 判定置信度达到该值才采纳其意图结论（intent.llm_confidence_threshold）</div>
+                </div>
+                <button id="btn-save-intent" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+        <div class="card settings-section" id="adv-computer" style="max-width:720px;margin-top:16px">
+            <div class="card-header">
+                <span class="card-title">使用电脑能力（权限级别）</span>
+                <span style="font-size:12px;color:var(--text-secondary);margin-left:8px">按工作区权限级别（local/approve/full）控制 AI 可用的工具与路径</span>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label class="form-label">默认权限级别</label>
+                    <select id="ca-default-level" class="form-select" style="max-width:320px">
+                        <option value="local">local — 受限（仅文件/网络工具，路径限工作区）</option>
+                        <option value="approve">approve — 审批（全部工具，危险操作需审批）</option>
+                        <option value="full">full — 全权（全部工具与路径）</option>
+                    </select>
+                    <div class="form-hint">工作区未单独设置级别时使用的默认级别</div>
+                </div>
+                <div class="divider"></div>
+                <h4 style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text)">各级别能力标签与工具清单</h4>
+                <div id="ca-levels-container"></div>
+                <div class="divider"></div>
+                <h4 style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text)">危险规则（按工具分组）</h4>
+                <div id="ca-danger-container"></div>
+                <div style="margin-top:10px">
+                    <button id="btn-add-danger-group" class="btn btn-secondary btn-sm">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        添加工具规则组
+                    </button>
+                </div>
+                <p style="font-size:12px;color:var(--text-muted);margin:10px 0">
+                    未在此处配置的工具沿用内置默认规则；保存后按工具整体覆盖该工具的默认规则。
+                </p>
+                <button id="btn-save-computer-access" class="btn btn-primary">保存电脑能力配置</button>
+            </div>
+        </div>
+        <div class="card settings-section" id="adv-settings" style="max-width:720px;margin-top:16px">
+            <div class="card-header">
+                <span class="card-title">高级设置</span>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label class="form-label">最大并发任务数</label>
+                    <input id="max-concurrent" class="form-input" type="number" value="3" min="1" max="20">
+                </div>
+                <button id="btn-save-advanced" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+        </div>
+    </div>
+</div>
+
+    {# 添加模型弹窗（list 接口 + 模型目录自动填充） #}
+    <div id="model-add-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+        <div class="modal modal-md">
+            <div class="modal-header">
+                <h2 id="model-add-title">添加模型</h2>
+                <button class="btn-icon" aria-label="关闭" onclick="window._closeModelAddModal()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="modal-body" style="padding:16px 20px">
+                <div class="form-group">
+                    <label class="form-label">路由名称（保存后在路由表中引用，如 default、embedding）</label>
+                    <input id="model-add-name" class="form-input" placeholder="如 default" autocomplete="off">
+                    <p style="font-size:12px;color:var(--text-muted);margin-top:4px">同一模型挂到多个渠道时需用不同路由名区分，如 <code>DeepSeek-V3@siliconflow</code>（从列表选择模型时会自动补 <code>@渠道</code>）。</p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">模型 ID</label>
+                    <div class="model-add-picker">
+                        <input id="model-add-id" class="form-input" placeholder="如 Qwen/Qwen2.5-7B-Instruct（可手填或选列表）" autocomplete="off" oninput="window._onModelAddInputChange()">
+                        <button id="model-add-fetch" class="btn btn-secondary btn-sm" type="button" onclick="window._toggleModelList()">选择模型</button>
+                        <div id="model-add-list-pop" class="model-add-popover hidden">
+                            <div class="model-add-popover-head">
+                                <span id="model-add-fetch-status" style="font-size:12px;color:var(--text-secondary)"></span>
+                                <button class="btn-icon" type="button" onclick="window._closeModelList()" aria-label="关闭">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                                </button>
+                            </div>
+                            <select id="model-add-list" class="form-select" size="8" onchange="window._onModelAddListChange()"></select>
+                        </div>
+                    </div>
+                    <p style="font-size:12px;color:var(--text-muted);margin-top:4px">选择/输入后会自动从模型目录填充固定属性（上下文长度、多模态等）；目录未收录则手动填写。</p>
+                </div>
+                <div class="form-row" style="grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="form-group">
+                        <label class="form-label">能力</label>
+                        <select id="model-add-capability" class="form-select" onchange="window._onModelAddCapabilityChange()"></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Context Window</label>
+                        <input id="model-add-context" class="form-input" type="number" placeholder="如 131072">
+                    </div>
+                </div>
+                <div class="model-add-chat-fields" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="form-group">
+                        <label class="form-label">Temperature</label>
+                        <input id="model-add-temp" class="form-input" type="number" step="0.1" min="0" max="2" value="0.7">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Max Tokens</label>
+                        <input id="model-add-maxtokens" class="form-input" type="number" value="" placeholder="留空则不传">
+                    </div>
+                </div>
+                <div class="form-group" style="display:flex;align-items:center;gap:8px;margin-top:8px">
+                    <label class="toggle" style="margin:0">
+                        <input type="checkbox" id="model-add-multimodal">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span style="font-size:13px;color:var(--text-secondary)">支持多模态（图片输入）</span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="window._closeModelAddModal()">取消</button>
+                <button class="btn btn-primary" onclick="window._confirmAddModel()">添加并保存</button>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/settings.js?v=30"></script>
+{% endblock %}

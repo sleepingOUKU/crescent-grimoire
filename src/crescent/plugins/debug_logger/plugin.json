@@ -1,0 +1,7 @@
+{
+  "name": "debug_logger",
+  "description": "在每个钩子点打印详细日志，用于验证插件系统和钩子映射",
+  "version": "0.1.0",
+  "entry": "plugin.py",
+  "author": "sleepingOUKU"
+}

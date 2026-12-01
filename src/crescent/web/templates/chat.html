@@ -1,0 +1,202 @@
+{# chat.html — 对话页：统一会话入口 + 专家工作区 #}
+{% extends "base.html" %}
+{% block title %}对话 - Crescent Grimoire{% endblock %}
+
+{% block content %}
+<div class="layout-sidebar" id="chat-layout">
+    {# 左侧栏：活跃会话 + 新建会话 #}
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h3>会话</h3>
+        </div>
+        <div class="sidebar-content">
+            {# 新建会话入口 #}
+            <div id="quick-chat-item" class="new-session-trigger">
+                <span class="new-session-icon">
+                    <span class="icon icon-sm" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-add"/></svg>
+                    </span>
+                </span>
+                <div class="new-session-info">
+                    <div class="new-session-name">新建会话</div>
+                    <div class="new-session-preview">开始一段新对话</div>
+                </div>
+            </div>
+
+            {# 分割标签 #}
+            <div class="sidebar-divider">
+                <span class="divider-label">活跃会话</span>
+                <span class="divider-count" id="session-count"></span>
+            </div>
+
+            {# 活跃会话列表（扁平，无分组） #}
+            <div id="active-sessions-list">
+                <div class="empty-state">暂无会话</div>
+            </div>
+        </div>
+
+        <div class="sidebar-footer" style="display:none">
+            <div class="workspace-selector">
+                <select id="current-workspace" class="form-select">
+                    <option value="">默认工作区</option>
+                </select>
+            </div>
+        </div>
+    </aside>
+
+    {# 主区域：消息流 + 输入 #}
+    <div class="chat-container">
+        {# 路由标签栏（显示当前专家角色） #}
+        <div id="routing-label-bar" class="routing-label-bar hidden">
+            <span id="routing-expert-emoji" class="routing-emoji"></span>
+            <span id="routing-expert-name" class="routing-name"></span>
+            <span id="routing-source" class="routing-source-badge"></span>
+        </div>
+
+        {# 消息区 #}
+        <div id="messages-area" class="messages-area">
+            <div class="empty-page">
+                <div class="icon-svg">
+                    <svg viewBox="0 0 24 24"><use href="/static/icons/nav-icons.svg?v=2#icon-chat"/></svg>
+                </div>
+                <p>开始与 AI 伴侣对话<br><span class="text-muted">消息自动路由到合适的专家工作区</span></p>
+            </div>
+        </div>
+
+        {# 输入区 #}
+        <div class="input-area">
+            {# 干预提示（有运行中任务时显示；发送栏禁用，干预仅经按钮弹窗） #}
+            <div id="intervention-hint" class="intervention-hint hidden">
+                <span class="icon icon-sm" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-warning"/></svg>
+                </span>
+                <span class="intervention-hint-text">
+                    <span class="intervention-hint-label">任务执行中，发送已禁用。可点击「干预」向</span>
+                    <strong id="hint-task-name"></strong>
+                    <span class="intervention-hint-label">发送指令</span>
+                </span>
+                <button id="btn-intervene" class="btn btn-sm btn-secondary">干预</button>
+            </div>
+
+            {# 任务状态栏（精简版） #}
+            <div id="task-status-bar" class="task-status-bar hidden">
+                <span class="icon icon-sm" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-running"/></svg>
+                </span>
+                运行中: <span id="running-count" class="count">0</span>
+                <span class="icon icon-sm" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><use href="/static/icons/biz-icons.svg?v=1#icon-clock"/></svg>
+                </span>
+                排队: <span id="queued-count" class="count">0</span>
+            </div>
+
+            {# 输入行：上方输入框，下方图片/工作区/发送 #}
+            <div class="input-row">
+                <div class="input-wrapper">
+                    <textarea id="message-input"
+                              placeholder="输入消息…（Enter 发送，Shift+Enter 换行）"
+                              rows="1"
+                              aria-label="消息输入框"></textarea>
+                </div>
+                <div class="input-actions">
+                    {# 图片预览区 #}
+                    <div id="image-preview-area" class="image-preview-area hidden"></div>
+                    <button id="btn-attach-image" class="btn-icon-action" title="添加图片" aria-label="添加图片">
+                        <span class="icon icon-md" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-attach"/></svg>
+                        </span>
+                    </button>
+                    <input type="file" id="image-file-input" accept="image/jpeg,image/png,image/webp,image/gif" multiple style="display:none">
+                    <select id="input-workspace" class="form-select input-workspace-select hidden" title="选择工作区">
+                        <option value="">工作区（默认）</option>
+                    </select>
+                    {# 上下文长度指示器（发送按钮左侧） #}
+                    <span id="context-info-text" class="context-info-inline hidden" title="当前上下文 token 占用 / 折叠预算（模型窗口或显式配置）">--</span>
+                    <button id="btn-send" class="btn btn-primary">
+                        <span class="icon icon-sm" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-send"/></svg>
+                        </span>
+                        <span>发送</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# 右侧任务面板 #}
+    <aside id="task-panel" class="task-panel" aria-label="任务面板">
+        {# 浮动任务按钮（切换面板展开/收起） #}
+        <button id="btn-float-task" class="float-task-btn" title="任务面板" aria-label="切换任务面板">
+            <span id="float-task-icon" aria-hidden="true">
+                <span class="icon icon-sm">
+                    <svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-chevron-left"/></svg>
+                </span>
+            </span>
+            <span>任务</span>
+        </button>
+        <div class="task-panel-header">
+            <h3>任务</h3>
+        </div>
+        <div class="task-panel-body">
+            {# 运行中任务区 #}
+            <div id="running-tasks-section" class="task-section hidden">
+                <div class="section-label">运行中</div>
+                <div id="running-tasks-list" class="task-list"></div>
+            </div>
+
+            {# 历史任务区 #}
+            <div class="task-section">
+                <div class="section-label">最近完成</div>
+                <div id="history-tasks-list" class="task-list">
+                    <div class="empty-state">暂无任务记录</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+{# 任务详情模态框 #}
+<div id="task-detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal td-modal modal-xl">
+        <div class="modal-header">
+            <h2>任务详情</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('task-detail-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg>
+                </span>
+            </button>
+        </div>
+        <div id="task-detail-body" class="td-modal-body">
+            <div class="empty-state">加载中...</div>
+        </div>
+    </div>
+</div>
+
+{# 干预指令输入模态框（任务执行中经任务条「干预」按钮打开，仅文本） #}
+<div id="intervention-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h2>干预任务</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('intervention-modal').classList.add('hidden')">
+                <span class="icon icon-sm" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-close"/></svg>
+                </span>
+            </button>
+        </div>
+        <p style="color:var(--text-secondary);margin-bottom:12px;font-size:13px">
+            正在干预 <strong id="intervention-target-name" style="color:var(--text-primary)"></strong>，请输入指令：
+        </p>
+        <textarea id="intervention-input" class="form-textarea intervention-input" rows="3"
+                  placeholder="例如：换个方式、快一点、把标题改成XXX…（输入「停止」可终止任务）"
+                  aria-label="干预指令输入框"></textarea>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('intervention-modal').classList.add('hidden')">取消</button>
+            <button id="btn-intervene-send" class="btn btn-primary">发送</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/slash-autocomplete.js?v=4"></script>
+<script src="/static/js/chat.js?v=43"></script>
+{% endblock %}

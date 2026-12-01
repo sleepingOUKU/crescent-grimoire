@@ -1,0 +1,184 @@
+{# knowledge.html — 知识库管理页：集合概览 + 文档管理 + 检索测试 #}
+{% extends "base.html" %}
+{% block title %}知识库 - Crescent Grimoire{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div><p class="eyebrow">Knowledge</p>
+            <h1 class="page-title">知识库（RAG）</h1></div>
+        <p class="page-subtitle">文档摄入、向量化与混合检索管理</p>
+    </div>
+
+    {# 集合概览 + 操作栏 #}
+    <div class="toolbar">
+        <select id="kb-collection" class="form-select" style="max-width:200px"></select>
+        <button id="btn-kb-create-collection" class="btn btn-secondary btn-sm" title="新建知识库">＋ 知识库</button>
+        <button id="btn-kb-delete-collection" class="btn btn-secondary btn-sm" title="删除当前知识库（不可恢复）">🗑 删除库</button>
+        <span id="kb-stats" style="font-size:12px;color:var(--text-muted)"></span>
+        <span style="flex:1"></span>
+        <div class="kb-import-dropdown" style="position:relative">
+            <button id="btn-kb-import-toggle" class="btn btn-primary btn-sm" onclick="this.nextElementSibling.classList.toggle('hidden')">
+                <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-import"/></svg></span>
+                导入 ▾
+            </button>
+            <div class="kb-import-menu hidden" style="position:absolute;right:0;top:100%;margin-top:4px;min-width:160px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:0 4px 16px rgba(0,0,0,0.12);z-index:20;overflow:hidden">
+                <label class="kb-import-menu-item" style="display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;font-size:13px;color:var(--text);transition:background 0.15s">
+                    <svg viewBox="0 0 24 24" width="14" height="14" style="color:var(--text-secondary)"><use href="/static/icons/biz-icons.svg?v=1#icon-file"/></svg>
+                    上传文件
+                    <input id="kb-file-input" type="file" accept=".md,.txt,.rst,.py,.json,.csv,.log,.yaml,.yml,.toml,.html,.htm,.pdf" style="display:none">
+                </label>
+                <button id="btn-kb-url" class="kb-import-menu-item" style="display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;font-size:13px;color:var(--text);border:none;background:none;width:100%;text-align:left;transition:background 0.15s">
+                    <svg viewBox="0 0 24 24" width="14" height="14" style="color:var(--text-secondary)"><use href="/static/icons/ui-icons.svg?v=1#icon-link"/></svg>
+                    摄入网页
+                </button>
+                <button id="btn-kb-text" class="kb-import-menu-item" style="display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;font-size:13px;color:var(--text);border:none;background:none;width:100%;text-align:left;transition:background 0.15s">
+                    <svg viewBox="0 0 24 24" width="14" height="14" style="color:var(--text-secondary)"><use href="/static/icons/ui-icons.svg?v=1#icon-edit"/></svg>
+                    输入文本
+                </button>
+            </div>
+        </div>
+        <button id="btn-kb-rebuild" class="btn btn-secondary btn-sm kb-action" title="重新分块并向量化全部文档（embedding 模型变更后使用）">⟳ 重建</button>
+        <button id="knowledge-refresh" class="btn btn-secondary btn-sm" type="button" title="重新查询知识库与文档列表">
+            <span class="icon icon-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-refresh"/></svg></span>
+            刷新
+        </button>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="documents">文档列表</button>
+        <button class="tab-btn" data-tab="search">检索测试</button>
+    </div>
+
+    {# 文档列表 Tab（表格展示，样式复用 .data-table） #}
+    <div id="tab-documents" class="tab-panel active">
+        <div id="kb-doc-list">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width:20%">标题</th>
+                        <th style="width:22%">内容</th>
+                        <th style="width:8%">分块</th>
+                        <th style="width:8%">类型</th>
+                        <th style="width:8%">状态</th>
+                        <th style="width:18%">创建时间</th>
+                        <th style="width:130px">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="kb-doc-tbody">
+                    <tr><td colspan="7" class="empty-state">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="kb-doc-pagination" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"></div>
+    </div>
+
+    {# 检索测试 Tab #}
+    <div id="tab-search" class="tab-panel">
+        <div class="toolbar">
+            <div class="search-input-wrap" style="flex:1">
+                <span class="icon icon-sm search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/static/icons/ui-icons.svg?v=1#icon-search"/></svg></span>
+                <input id="kb-search-input" class="search-input" placeholder="输入问题测试检索效果...">
+            </div>
+            <button id="btn-kb-search" class="btn btn-primary btn-sm kb-action">检索</button>
+        </div>
+        <div id="kb-search-results" class="card-list">
+            <div class="empty-state">输入问题后点击检索</div>
+        </div>
+    </div>
+</div>
+
+{# 文档详情模态框 #}
+<div id="kb-doc-detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <h2 id="kb-doc-detail-title">文档详情</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('kb-doc-detail-modal').classList.add('hidden')">✕</button>
+        </div>
+        <div id="kb-doc-detail-meta" class="card-body" style="padding-bottom:0;font-size:12px;color:var(--text-muted);line-height:2"></div>
+        <div id="kb-doc-detail-body" style="max-height:55vh;overflow:auto;padding:14px 18px;border-top:1px solid var(--border,#30363d)">
+            <div class="empty-state">加载中...</div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('kb-doc-detail-modal').classList.add('hidden')">关闭</button>
+        </div>
+    </div>
+</div>
+
+{# URL 摄入模态框 #}
+<div id="kb-url-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-sm">
+        <div class="modal-header">
+            <h2>摄入网页</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('kb-url-modal').classList.add('hidden')">✕</button>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">网页 URL</label>
+                <input id="kb-url-input" class="form-input" placeholder="https://example.com/article">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('kb-url-modal').classList.add('hidden')">取消</button>
+            <button id="btn-kb-url-submit" class="btn btn-primary">摄入</button>
+        </div>
+    </div>
+</div>
+
+{# 文本摄入模态框 #}
+<div id="kb-text-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h2>摄入文本</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('kb-text-modal').classList.add('hidden')">✕</button>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">标题</label>
+                <input id="kb-text-title" class="form-input" placeholder="文档标题">
+            </div>
+            <div class="form-group">
+                <label class="form-label">内容</label>
+                <textarea id="kb-text-content" class="form-textarea" rows="10" placeholder="粘贴或输入正文内容..."></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('kb-text-modal').classList.add('hidden')">取消</button>
+            <button id="btn-kb-text-submit" class="btn btn-primary">摄入</button>
+        </div>
+    </div>
+</div>
+{# 新建知识库模态框 #}
+<div id="kb-create-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-md">
+        <div class="modal-header">
+            <h2>新建知识库</h2>
+            <button class="btn-icon" aria-label="关闭" onclick="document.getElementById('kb-create-modal').classList.add('hidden')">✕</button>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">名称（必填，作为目录名）</label>
+                <input id="kb-create-name" class="form-input" placeholder="如：code-docs" maxlength="64">
+            </div>
+            <div class="form-group">
+                <label class="form-label">描述（可选）</label>
+                <textarea id="kb-create-desc" class="form-textarea" rows="2" placeholder="这个库存什么内容？建议填写，供自动选库使用"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">关键词（可选，输入后按回车添加）</label>
+                <div id="kb-create-keywords" class="tag-input-wrapper"></div>
+                <input id="kb-create-keywords-input" class="form-input" placeholder="如：代码" style="margin-top:6px">
+                <p style="font-size:11px;color:var(--text-muted);margin-top:4px">建议填写，否则自动选库会退化为全库检索。</p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="document.getElementById('kb-create-modal').classList.add('hidden')">取消</button>
+            <button id="btn-kb-create-submit" class="btn btn-primary">创建</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/knowledge.js?v=11"></script>
+{% endblock %}

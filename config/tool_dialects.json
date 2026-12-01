@@ -1,0 +1,13 @@
+{
+    "_doc": "工具协议方言路由配置。rules 按序匹配、首中即止：models 为精确模型名，prefixes 为模型族前缀（均忽略大小写）。dialect 必须是已注册的格式；会告警并回退 default_dialect。default_dialect 为全局默认（2026-11-03 起为 native：工具经 provider 的 tools 通道下发）；fallback_chain 仅用于解析侧兜底（存量历史回放、旧版 XML/哨兵输出）。",
+    "default_dialect": "native",
+    "fallback_chain": ["text", "xml"],
+    "rules": [
+        {
+            "_comment": "规则示例（未注册方言会告警并回退 default_dialect）；需要某个模型族改回文本哨兵时，在此按 prefixes 覆写为 text",
+            "models": ["XXXX"],
+            "prefixes": ["XXXX"],
+            "dialect": "xxx"
+        }
+    ]
+}
